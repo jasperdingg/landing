@@ -14,6 +14,8 @@ import { createCursorDisplacement, drawCursorDisplacement } from './input/cursor
 import { createParticleSpecs, stepParticle } from './scene/particleSpec.js';
 import { createParticles, updateParticles } from './scene/particles.js';
 import { flowerCountForViewport, particleCountForViewport, prefersReducedMotion } from './responsive/viewport.js';
+import { createFishState, stepFish } from './scene/fishSpec.js';
+import { loadFishTextures, createFish, updateFish } from './scene/fish.js';
 
 const app = new Application();
 await app.init({
@@ -53,6 +55,17 @@ world.addChildAt(reflections.container, world.getChildIndex(flowerLayers[0]));
 
 const shadows = createShadows(flowerSpecs, config);
 world.addChildAt(shadows.container, world.getChildIndex(flowerLayers[0]));
+
+const fishTextures = await loadFishTextures();
+let fish = null;
+let fishState = null;
+const fishRand = mulberry32(23);
+let lastFishRippleAt = 0;
+if (fishTextures) {
+  fishState = createFishState();
+  fish = createFish(fishTextures, config);
+  world.addChildAt(fish.container, world.getChildIndex(reflections.container));
+}
 
 flowerLayers.forEach((layer, depth) => {
   const b = config.flowers.blurByDepth[depth];
@@ -126,6 +139,23 @@ if (motionOn) {
     updateFlowerSprites(flowerSprites, flowerSpecs);
     updateReflections(reflections.sprites, flowerSprites, flowerSpecs, config);
     updateShadows(shadows.sprites, flowerSpecs, config);
+    if (fish) {
+      stepFish(fishState, dtSec, elapsed, bounds, config, fishRand);
+      updateFish(fish, fishState, config);
+      if (fishState.phase === 'swim') {
+        if (elapsed * 1000 - lastFishRippleAt >= config.fish.rippleIntervalMs
+            && fishState.x > 0 && fishState.x < bounds.width
+            && fishState.y > 0 && fishState.y < bounds.height) {
+          ripples.push(spawnRipple(fishState.x, fishState.y, config));
+          lastFishRippleAt = elapsed * 1000;
+        }
+        for (const spec of flowerSpecs) {
+          const f = repulsionForce(spec.x, spec.y, fishState.x, fishState.y, config.fish.repulseRadius, config.fish.repulseStrength);
+          spec.vx += f.x * dtSec;
+          spec.vy += f.y * dtSec;
+        }
+      }
+    }
     ripples = stepRipples(ripples, dtSec, config);
     drawCursorDisplacement(cursorDisp, ripples, config);
   });
