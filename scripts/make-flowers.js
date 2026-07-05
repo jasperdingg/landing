@@ -1,6 +1,8 @@
 // Generates pond flora (lily pads + water lilies) as transparent PNGs into
 // public/flowers/. Muted twilight palette to sit naturally on the dark
-// emerald pond. Drop real photos over the same filenames to swap.
+// emerald pond. Every pad is drawn from its own seed with its own shape,
+// veins, blemishes and droplets, so no two textures look alike.
+// Drop real photos over the same filenames to swap.
 // Run: node scripts/make-flowers.js
 import { createCanvas } from '@napi-rs/canvas';
 import { writeFileSync, mkdirSync, existsSync } from 'node:fs';
@@ -23,87 +25,143 @@ function mulberry32(seed) {
   };
 }
 
+const lerp = (a, b, t) => a + (b - a) * t;
+
 function save(canvas, name) {
   writeFileSync(join(outDir, name), canvas.toBuffer('image/png'));
   console.log('wrote', name);
 }
 
+// hsl helper so pads can share a family but differ in hue/sat/light
+function hsl(h, s, l, a = 1) {
+  return `hsla(${h.toFixed(1)}, ${(s * 100).toFixed(1)}%, ${(l * 100).toFixed(1)}%, ${a})`;
+}
+
 // ---------------------------------------------------------------- lily pads
 
-function drawLilyPad(rng, palette) {
+function drawLilyPad(rng) {
   const canvas = createCanvas(SIZE, SIZE);
   const ctx = canvas.getContext('2d');
-  const R = SIZE * 0.465;
+  const R = SIZE * lerp(0.44, 0.475, rng());
 
-  // Organic edge with a classic V-notch (stem slit).
+  // Per-pad character ---------------------------------------------------
+  const baseHue = lerp(95, 165, rng());          // yellow-green … teal-green
+  const baseSat = lerp(0.28, 0.45, rng());
+  const baseLight = lerp(0.26, 0.36, rng());
+  const squash = lerp(0.9, 1.0, rng());          // slight oval
+  const squashPhi = rng() * Math.PI;
   const notchAngle = rng() * Math.PI * 2;
-  const notchHalf = ((16 + rng() * 10) * Math.PI) / 180;
-  const p1 = rng() * Math.PI * 2;
-  const p2 = rng() * Math.PI * 2;
-  const steps = 140;
+  const notchHalf = (lerp(10, 26, rng()) * Math.PI) / 180;
+  const growCx = C + (rng() - 0.5) * R * 0.14;   // off-centre growth point
+  const growCy = C + (rng() - 0.5) * R * 0.14;
+  const veins = Math.round(lerp(15, 27, rng()));
+  const wob1 = rng() * Math.PI * 2;
+  const wob2 = rng() * Math.PI * 2;
+  const wobAmp1 = lerp(0.015, 0.04, rng());
+  const wobAmp2 = lerp(0.008, 0.028, rng());
+  const bites = rng() < 0.55 ? Math.round(lerp(1, 3, rng())) : 0;
+  const droplets = rng() < 0.7 ? Math.round(lerp(1, 4, rng())) : 0;
+  const browning = rng() < 0.5;
 
+  const padRadius = (a) =>
+    R *
+    (1 + wobAmp1 * Math.sin(a * 6 + wob1) + wobAmp2 * Math.sin(a * 13 + wob2)) *
+    (1 + 0.5 * (squash - 1) * (1 + Math.cos(2 * (a - squashPhi))));
+
+  const steps = 160;
   const padPath = () => {
     ctx.beginPath();
-    ctx.moveTo(C, C);
+    ctx.moveTo(growCx, growCy);
     for (let i = 0; i <= steps; i++) {
       const a = notchAngle + notchHalf + (i / steps) * (Math.PI * 2 - 2 * notchHalf);
-      const wobble = 1 + 0.028 * Math.sin(a * 6 + p1) + 0.016 * Math.sin(a * 13 + p2);
-      const r = R * wobble;
+      const r = padRadius(a);
       ctx.lineTo(C + Math.cos(a) * r, C + Math.sin(a) * r);
     }
     ctx.closePath();
   };
 
-  // Base fill: lighter around the stem point, deepening toward the rim.
+  // Base fill: lighter near growth point, deepening toward the rim.
   padPath();
-  const g = ctx.createRadialGradient(C, C, R * 0.06, C, C, R);
-  g.addColorStop(0, palette.center);
-  g.addColorStop(0.55, palette.mid);
-  g.addColorStop(1, palette.edge);
+  const g = ctx.createRadialGradient(growCx, growCy, R * 0.05, C, C, R);
+  g.addColorStop(0, hsl(baseHue, baseSat, baseLight + 0.14));
+  g.addColorStop(0.55, hsl(baseHue + 4, baseSat + 0.04, baseLight));
+  g.addColorStop(1, hsl(baseHue + 8, baseSat + 0.06, baseLight - 0.1));
   ctx.fillStyle = g;
   ctx.fill();
 
-  // Everything below is clipped to the pad.
+  // Clip everything else to the pad.
   ctx.save();
   padPath();
   ctx.clip();
 
-  // Radial veins (skip the notch wedge), gently curved, forking look via pairs.
-  ctx.strokeStyle = palette.vein;
-  const veins = 22;
+  // Radial veins with occasional forks, from the growth point.
+  const veinCol = hsl(baseHue - 6, baseSat + 0.05, baseLight + 0.28);
+  ctx.strokeStyle = veinCol;
   for (let i = 0; i < veins; i++) {
     const a = notchAngle + notchHalf + ((i + 0.5) / veins) * (Math.PI * 2 - 2 * notchHalf);
-    const bend = (rng() - 0.5) * R * 0.22;
+    const bend = (rng() - 0.5) * R * 0.24;
     const nx = Math.cos(a + Math.PI / 2);
     const ny = Math.sin(a + Math.PI / 2);
-    const ex = C + Math.cos(a) * R * (0.96 + rng() * 0.05);
-    const ey = C + Math.sin(a) * R * (0.96 + rng() * 0.05);
-    ctx.globalAlpha = 0.16 + rng() * 0.1;
-    ctx.lineWidth = 1.4 + rng() * 1.2;
+    const endR = padRadius(a) * lerp(0.9, 1.0, rng());
+    const midX = growCx + Math.cos(a) * endR * 0.5 + nx * bend;
+    const midY = growCy + Math.sin(a) * endR * 0.5 + ny * bend;
+    const ex = C + Math.cos(a) * endR;
+    const ey = C + Math.sin(a) * endR;
+    ctx.globalAlpha = lerp(0.12, 0.3, rng());
+    ctx.lineWidth = lerp(1.1, 2.6, rng());
     ctx.beginPath();
-    ctx.moveTo(C, C);
-    ctx.quadraticCurveTo(
-      C + Math.cos(a) * R * 0.5 + nx * bend,
-      C + Math.sin(a) * R * 0.5 + ny * bend,
-      ex,
-      ey,
-    );
+    ctx.moveTo(growCx, growCy);
+    ctx.quadraticCurveTo(midX, midY, ex, ey);
     ctx.stroke();
+    // fork: a short branch peeling off partway out
+    if (rng() < 0.45) {
+      const fa = a + (rng() < 0.5 ? 1 : -1) * lerp(0.08, 0.2, rng());
+      const f0 = lerp(0.55, 0.75, rng());
+      const sx = growCx + Math.cos(a) * endR * f0;
+      const sy = growCy + Math.sin(a) * endR * f0;
+      ctx.globalAlpha *= 0.8;
+      ctx.lineWidth *= 0.7;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(C + Math.cos(fa) * endR * 0.98, C + Math.sin(fa) * endR * 0.98);
+      ctx.stroke();
+    }
   }
   ctx.globalAlpha = 1;
 
   // Mottled blotches for organic texture.
-  for (let i = 0; i < 12; i++) {
+  const blotches = Math.round(lerp(9, 16, rng()));
+  for (let i = 0; i < blotches; i++) {
     const a = rng() * Math.PI * 2;
     const rr = Math.sqrt(rng()) * R * 0.85;
     const x = C + Math.cos(a) * rr;
     const y = C + Math.sin(a) * rr;
-    const br = R * (0.08 + rng() * 0.16);
-    const blotch = ctx.createRadialGradient(x, y, 0, x, y, br);
+    const br = R * lerp(0.06, 0.22, rng());
     const dark = rng() < 0.65;
-    blotch.addColorStop(0, dark ? palette.blotchDark : palette.blotchLight);
+    const blotch = ctx.createRadialGradient(x, y, 0, x, y, br);
+    blotch.addColorStop(
+      0,
+      dark
+        ? hsl(baseHue + 10, baseSat, baseLight - 0.13, 0.5)
+        : hsl(baseHue - 12, baseSat - 0.05, baseLight + 0.22, 0.22),
+    );
     blotch.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = blotch;
+    ctx.beginPath();
+    ctx.arc(x, y, br, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Browning / weathered patch near the rim on some pads.
+  if (browning) {
+    const a = rng() * Math.PI * 2;
+    const x = C + Math.cos(a) * R * 0.78;
+    const y = C + Math.sin(a) * R * 0.78;
+    const br = R * lerp(0.14, 0.26, rng());
+    const patch = ctx.createRadialGradient(x, y, 0, x, y, br);
+    patch.addColorStop(0, `hsla(${lerp(35, 55, rng())}, 45%, 32%, ${lerp(0.25, 0.45, rng())})`);
+    patch.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = patch;
     ctx.beginPath();
     ctx.arc(x, y, br, 0, Math.PI * 2);
     ctx.fill();
@@ -117,18 +175,61 @@ function drawLilyPad(rng, palette) {
   ctx.fillStyle = sheen;
   ctx.fillRect(0, 0, SIZE, SIZE);
 
-  // Shaded rim: subtle darkening at the outer edge for thickness.
+  // Rim thickness shading.
   const rim = ctx.createRadialGradient(C, C, R * 0.82, C, C, R);
   rim.addColorStop(0, 'rgba(0,0,0,0)');
   rim.addColorStop(1, 'rgba(0,10,6,0.35)');
   ctx.fillStyle = rim;
   ctx.fillRect(0, 0, SIZE, SIZE);
 
+  // Water droplets sitting on the pad.
+  for (let i = 0; i < droplets; i++) {
+    const a = rng() * Math.PI * 2;
+    const rr = Math.sqrt(rng()) * R * 0.7;
+    const x = C + Math.cos(a) * rr;
+    const y = C + Math.sin(a) * rr;
+    const dr = lerp(5, 13, rng());
+    // shadow under the drop
+    ctx.fillStyle = 'rgba(0,15,10,0.28)';
+    ctx.beginPath();
+    ctx.ellipse(x + dr * 0.18, y + dr * 0.28, dr * 1.02, dr * 0.82, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // drop body: darker lens with bright spec highlight
+    const body = ctx.createRadialGradient(x - dr * 0.3, y - dr * 0.35, dr * 0.1, x, y, dr);
+    body.addColorStop(0, 'rgba(235,250,245,0.85)');
+    body.addColorStop(0.35, 'rgba(180,215,200,0.35)');
+    body.addColorStop(1, 'rgba(30,60,45,0.35)');
+    ctx.fillStyle = body;
+    ctx.beginPath();
+    ctx.ellipse(x, y, dr, dr * 0.85, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.beginPath();
+    ctx.arc(x - dr * 0.32, y - dr * 0.38, dr * 0.16, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   ctx.restore();
+
+  // Edge bites (nibbles/tears) cut out of the rim.
+  if (bites) {
+    ctx.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < bites; i++) {
+      const a = notchAngle + notchHalf + rng() * (Math.PI * 2 - 2 * notchHalf);
+      const r = padRadius(a);
+      const bx = C + Math.cos(a) * r;
+      const by = C + Math.sin(a) * r;
+      const br = lerp(7, 20, rng());
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
 
   // Crisp-ish edge line.
   padPath();
-  ctx.strokeStyle = palette.rim;
+  ctx.strokeStyle = hsl(baseHue + 8, baseSat + 0.08, baseLight - 0.16);
   ctx.globalAlpha = 0.5;
   ctx.lineWidth = 2.5;
   ctx.stroke();
@@ -168,9 +269,9 @@ function petalRing(ctx, rng, count, angleOffset, len, w, base, tip) {
   for (let i = 0; i < count; i++) {
     ctx.save();
     ctx.translate(C, C);
-    ctx.rotate(angleOffset + (i / count) * Math.PI * 2 + (rng() - 0.5) * 0.06);
-    const jl = len * (0.94 + rng() * 0.12);
-    const jw = w * (0.92 + rng() * 0.16);
+    ctx.rotate(angleOffset + (i / count) * Math.PI * 2 + (rng() - 0.5) * 0.09);
+    const jl = len * (0.92 + rng() * 0.16);
+    const jw = w * (0.9 + rng() * 0.2);
     lilyPetal(ctx, jl, jw, base, tip, 0.12);
     ctx.restore();
   }
@@ -187,7 +288,6 @@ function centerShade(ctx, r, alpha) {
 }
 
 function stamens(ctx, rng, r) {
-  // golden stamen cluster
   const disc = ctx.createRadialGradient(C - r * 0.25, C - r * 0.25, 0, C, C, r);
   disc.addColorStop(0, '#ffdf7e');
   disc.addColorStop(1, '#c88a12');
@@ -195,7 +295,6 @@ function stamens(ctx, rng, r) {
   ctx.beginPath();
   ctx.arc(C, C, r, 0, Math.PI * 2);
   ctx.fill();
-  // radiating filaments
   ctx.strokeStyle = '#a86f08';
   for (let i = 0; i < 42; i++) {
     const a = (i / 42) * Math.PI * 2 + (rng() - 0.5) * 0.1;
@@ -219,48 +318,32 @@ function stamens(ctx, rng, r) {
 function drawWaterLily(rng, colors, scale = 0.78) {
   const canvas = createCanvas(SIZE, SIZE);
   const ctx = canvas.getContext('2d');
-  const L = C * scale; // bloom radius inside the canvas
+  const L = C * scale;
+  // vary petal counts per bloom so no two lilies match
+  const outer = Math.round(lerp(10, 13, rng()));
+  const mid = Math.round(lerp(8, 10, rng()));
+  const inner = Math.round(lerp(6, 8, rng()));
 
-  petalRing(ctx, rng, 12, 0, L, L * 0.19, colors.outerBase, colors.outerTip);
+  petalRing(ctx, rng, outer, rng() * Math.PI, L, L * 0.19, colors.outerBase, colors.outerTip);
   centerShade(ctx, L * 0.62, 0.28);
-  petalRing(ctx, rng, 9, Math.PI / 9, L * 0.8, L * 0.18, colors.midBase, colors.midTip);
+  petalRing(ctx, rng, mid, rng() * Math.PI, L * 0.8, L * 0.18, colors.midBase, colors.midTip);
   centerShade(ctx, L * 0.45, 0.26);
-  petalRing(ctx, rng, 7, Math.PI / 5, L * 0.58, L * 0.16, colors.innerBase, colors.innerTip);
+  petalRing(ctx, rng, inner, rng() * Math.PI, L * 0.58, L * 0.16, colors.innerBase, colors.innerTip);
   centerShade(ctx, L * 0.3, 0.24);
-  petalRing(ctx, rng, 5, Math.PI / 3, L * 0.38, L * 0.14, colors.innerBase, colors.innerTip);
+  petalRing(ctx, rng, 5, rng() * Math.PI, L * 0.38, L * 0.14, colors.innerBase, colors.innerTip);
   stamens(ctx, rng, L * 0.16);
   return canvas;
 }
 
 // ------------------------------------------------------------------ generate
 
-// Three lily pad variants — deep, olive, and teal greens (muted for twilight).
-save(
-  drawLilyPad(mulberry32(41), {
-    center: '#4d7a44', mid: '#33603a', edge: '#1e4230',
-    vein: '#7ba36a', blotchDark: 'rgba(10,40,26,0.5)', blotchLight: 'rgba(150,190,120,0.22)',
-    rim: '#0d2d1e',
-  }),
-  'lilypad-deep.png',
-);
-save(
-  drawLilyPad(mulberry32(42), {
-    center: '#6a8a4a', mid: '#4a6e3c', edge: '#2c4b2c',
-    vein: '#93b070', blotchDark: 'rgba(30,50,20,0.5)', blotchLight: 'rgba(180,200,130,0.2)',
-    rim: '#1a3520',
-  }),
-  'lilypad-olive.png',
-);
-save(
-  drawLilyPad(mulberry32(43), {
-    center: '#48796b', mid: '#2f5c50', edge: '#1b3f38',
-    vein: '#79a794', blotchDark: 'rgba(8,38,32,0.5)', blotchLight: 'rgba(140,190,170,0.2)',
-    rim: '#0c2b26',
-  }),
-  'lilypad-teal.png',
-);
+// Seven unique lily pads — every one gets its own seed, so shape, hue, veins,
+// blemishes, bites and droplets all differ.
+for (let i = 0; i < 7; i++) {
+  save(drawLilyPad(mulberry32(1200 + i * 97)), `lilypad-${i + 1}.png`);
+}
 
-// Two water lily blooms — cream-white and dusk-pink (drawn smaller than pads).
+// Three water lilies — cream-white, dusk-pink, pale golden lotus.
 save(
   drawWaterLily(mulberry32(51), {
     outerBase: '#b9b3a4', outerTip: '#f4f1e6',
@@ -276,4 +359,12 @@ save(
     innerBase: '#cc7d94', innerTip: '#f9d3de',
   }),
   'waterlily-pink.png',
+);
+save(
+  drawWaterLily(mulberry32(53), {
+    outerBase: '#b08a4e', outerTip: '#ecd9a8',
+    midBase: '#c29d5e', midTip: '#f4e6bc',
+    innerBase: '#d4b271', innerTip: '#fbf0cd',
+  }),
+  'waterlily-gold.png',
 );
