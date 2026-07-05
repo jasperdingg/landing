@@ -64,6 +64,7 @@ if (fishTextures) {
   const defs = [
     { variant: 'goldfish', seed: 23, delay: 0.6, sizeScale: 1 },
     { variant: 'shubunkin', seed: 57, delay: 4.5, sizeScale: 0.86 },
+    { variant: 'benigoi', seed: 91, delay: 9, sizeScale: 0.93 },
   ];
   for (const d of defs) {
     if (!fishTextures[d.variant]) continue;

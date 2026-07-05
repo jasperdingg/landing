@@ -437,7 +437,29 @@ const SHUBUNKIN = {
   tailSpeckle: 'rgba(30,32,40,0.8)',
 };
 
+// Benigoi: solid deep-crimson koi — tone-on-tone patches for texture,
+// darker red fins, pale belly edges showing at the flanks.
+const BENIGOI = {
+  edge: '#6e1f16', baseDim: '#a83426', baseLight: '#c8402c',
+  patches: [
+    { dx: -22, t: 0.14, r: 64, fill: 'rgba(150,34,22,0.75)', rim: 'rgba(105,22,14,1)', mottle: 'rgba(120,26,16,0.55)' },
+    { dx: 40, t: 0.42, r: 56, fill: 'rgba(158,38,24,0.7)', rim: 'rgba(110,24,15,1)', mottle: 'rgba(126,28,18,0.5)' },
+    { dx: -30, t: 0.68, r: 48, fill: 'rgba(146,32,20,0.72)', rim: 'rgba(102,22,13,1)', mottle: 'rgba(118,26,16,0.5)' },
+  ],
+  speckleColor: null,
+  line: 'rgba(80,18,12,1)',
+  scale: 'rgba(255,180,160,1)',
+  dorsal: 'rgba(120,26,16,0.6)', dorsalFade: 'rgba(120,26,16,0.06)',
+  shade: 'rgba(40,8,5,0.35)',
+  outline: 'rgba(70,16,10,0.6)',
+  finBase: 'rgba(170,50,34,0.9)', finMid: 'rgba(200,90,66,0.45)', finTip: 'rgba(225,130,100,0.08)', finRay: 'rgba(110,28,18,0.45)',
+  tailBase: 'rgba(175,52,34,A)', tailMid: 'rgba(205,95,68,A)', tailTip: 'rgba(235,150,115,A)', tailRay: 'rgba(115,30,18,1)',
+  tailSpeckle: null,
+};
+
 save(drawBody(90, GOLD), 'goldfish-body.png');
 save(drawTail(91, GOLD), 'goldfish-tail.png');
 save(drawBody(140, SHUBUNKIN), 'shubunkin-body.png');
 save(drawTail(141, SHUBUNKIN), 'shubunkin-tail.png');
+save(drawBody(210, BENIGOI), 'benigoi-body.png');
+save(drawTail(211, BENIGOI), 'benigoi-tail.png');
