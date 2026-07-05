@@ -91,25 +91,6 @@ if (motionOn) {
       }
       stepFlowerSpec(spec, dtSec, elapsed, config);
     }
-    // Hard cursor bubble: no flower may enter clearRadius of the pointer.
-    if (pointer.active) {
-      const clear = config.repulsion.clearRadius;
-      for (const spec of flowerSpecs) {
-        const dx = spec.x - pointer.x;
-        const dy = spec.y - pointer.y;
-        const d = Math.hypot(dx, dy);
-        const min = clear + spec.radius;
-        if (d < min && d > 0) {
-          const nx = dx / d;
-          const ny = dy / d;
-          const push = min - d;
-          spec.x += nx * push;
-          spec.y += ny * push;
-          spec.vx += nx * push;
-          spec.vy += ny * push;
-        }
-      }
-    }
     resolveFlowerCollisions(flowerSpecs, config);
     updateFlowerSprites(flowerSprites, flowerSpecs);
     ripples = stepRipples(ripples, dtSec, config);
