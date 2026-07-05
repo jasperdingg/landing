@@ -1,4 +1,4 @@
-import { Application, Container } from 'pixi.js';
+import { Application, Container, BlurFilter, Rectangle } from 'pixi.js';
 import { config } from './config.js';
 import { createWaterSprite } from './scene/waterLayer.js';
 import { createCaustics, stepCaustics } from './scene/caustics.js';
@@ -44,6 +44,14 @@ const flowerSpecs = createFlowerSpecs(flowerCount, bounds, mulberry32(7), config
 const flowerSprites = renderFlowerField(flowerSpecs, textures, flowerLayers, config);
 updateFlowerSprites(flowerSprites, flowerSpecs);
 
+flowerLayers.forEach((layer, depth) => {
+  const b = config.flowers.blurByDepth[depth];
+  if (b > 0) {
+    layer.filters = [new BlurFilter({ strength: b })];
+    layer.filterArea = new Rectangle(0, 0, app.screen.width, app.screen.height);
+  }
+});
+
 overlay.addChild(createVignette(app, config));
 
 const ambient = createAmbientDisplacement(app, config);
@@ -56,6 +64,8 @@ let ripples = [];
 let pointer = { x: -9999, y: -9999, active: false };
 let lastRippleAt = 0;
 
+const motionOn = !prefersReducedMotion(window.matchMedia?.bind(window)) && !config.motion.forceReducedMotion;
+
 attachPointer(app.canvas, {
   onMove: (p) => {
     pointer = { x: p.x, y: p.y, active: true };
@@ -66,8 +76,6 @@ attachPointer(app.canvas, {
   },
   onLeave: () => { pointer.active = false; },
 });
-
-const motionOn = !prefersReducedMotion(window.matchMedia?.bind(window)) && !config.motion.forceReducedMotion;
 
 app.ticker.add((ticker) => {
   const dtSec = ticker.deltaMS / 1000;

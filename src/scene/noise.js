@@ -20,6 +20,6 @@ export function createCloudNoiseTexture(size = 256) {
     ctx.fill();
   }
   const tex = Texture.from(c);
-  tex.source.wrapMode = 'repeat';
+  tex.source.addressMode = 'repeat';
   return tex;
 }

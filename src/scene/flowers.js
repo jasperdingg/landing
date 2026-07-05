@@ -1,4 +1,4 @@
-import { Assets, Sprite, Graphics, BlurFilter } from 'pixi.js';
+import { Assets, Sprite, Graphics } from 'pixi.js';
 
 const PLACEHOLDER_PALETTE = ['#ff8fb1', '#ffd166', '#f7f7ff', '#c792ea', '#ff6b6b', '#fca5f1'];
 
@@ -42,8 +42,6 @@ export function renderFlowerField(specs, textures, layers, cfg) {
     sp.scale.set(targetPx / Math.max(tex.width, tex.height));
     sp.alpha = cfg.flowers.alphaByDepth[spec.depth];
     sp.tint = cfg.flowers.tintByDepth[spec.depth];
-    const blur = cfg.flowers.blurByDepth[spec.depth];
-    if (blur > 0) sp.filters = [new BlurFilter({ strength: blur })];
     layers[spec.depth].addChild(sp);
     sprites.push(sp);
   }
