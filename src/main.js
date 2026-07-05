@@ -7,6 +7,9 @@ import { createAmbientDisplacement, stepAmbientDisplacement } from './scene/ambi
 import { mulberry32 } from './util/rng.js';
 import { createFlowerSpecs, stepFlowerSpec } from './scene/flowerSpec.js';
 import { loadFlowerTextures, renderFlowerField, updateFlowerSprites } from './scene/flowers.js';
+import { spawnRipple, stepRipples } from './input/ripples.js';
+import { attachPointer } from './input/pointer.js';
+import { createCursorDisplacement, drawCursorDisplacement } from './input/cursorDisplacement.js';
 
 const app = new Application();
 await app.init({
@@ -41,9 +44,25 @@ updateFlowerSprites(flowerSprites, flowerSpecs);
 overlay.addChild(createVignette(app, config));
 
 const ambient = createAmbientDisplacement(app, config);
-world.filters = [ambient.filter];
+const cursorDisp = createCursorDisplacement(app, config);
+world.filters = [ambient.filter, cursorDisp.filter];
 
 let elapsed = 0;
+
+let ripples = [];
+let pointer = { x: -9999, y: -9999, active: false };
+let lastRippleAt = 0;
+
+attachPointer(app.canvas, {
+  onMove: (p) => {
+    pointer = { x: p.x, y: p.y, active: true };
+    if (elapsed * 1000 - lastRippleAt >= config.ripples.spawnIntervalMs) {
+      ripples.push(spawnRipple(p.x, p.y, config));
+      lastRippleAt = elapsed * 1000;
+    }
+  },
+  onLeave: () => { pointer.active = false; },
+});
 
 app.ticker.add((ticker) => {
   const dtSec = ticker.deltaMS / 1000;
@@ -52,4 +71,6 @@ app.ticker.add((ticker) => {
   elapsed += dtSec;
   for (const spec of flowerSpecs) stepFlowerSpec(spec, dtSec, elapsed, bounds, config);
   updateFlowerSprites(flowerSprites, flowerSpecs);
+  ripples = stepRipples(ripples, dtSec, config);
+  drawCursorDisplacement(cursorDisp, ripples, config);
 });
