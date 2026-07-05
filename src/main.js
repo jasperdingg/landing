@@ -1,8 +1,6 @@
 import { Application, Container, BlurFilter, Rectangle } from 'pixi.js';
 import { config } from './config.js';
-import { createWaterSprite } from './scene/waterLayer.js';
-import { createCaustics, stepCaustics } from './scene/caustics.js';
-import { createVignette } from './scene/vignette.js';
+import { createPondWater } from './scene/pondWater.js';
 import { createAmbientDisplacement, stepAmbientDisplacement } from './scene/ambientDisplacement.js';
 import { mulberry32 } from './util/rng.js';
 import { createFlowerSpecs, stepFlowerSpec, resolveFlowerCollisions } from './scene/flowerSpec.js';
@@ -15,7 +13,7 @@ import { flowerCountForViewport, prefersReducedMotion } from './responsive/viewp
 
 const app = new Application();
 await app.init({
-  background: config.water.deepColor,
+  background: config.pond.bgColor,
   resizeTo: window,
   antialias: true,
   resolution: Math.min(window.devicePixelRatio || 1, 2),
@@ -29,10 +27,8 @@ app.stage.addChild(world);
 const overlay = new Container();
 app.stage.addChild(overlay);
 
-world.addChild(createWaterSprite(app, config));
-
-const caustics = createCaustics(app, config);
-world.addChild(caustics);
+const pond = createPondWater(app, config);
+world.addChild(pond.mesh);
 
 const flowerLayers = [new Container(), new Container(), new Container()];
 for (const layer of flowerLayers) world.addChild(layer);
@@ -51,8 +47,6 @@ flowerLayers.forEach((layer, depth) => {
     layer.filterArea = new Rectangle(0, 0, app.screen.width, app.screen.height);
   }
 });
-
-overlay.addChild(createVignette(app, config));
 
 const ambient = createAmbientDisplacement(app, config);
 const cursorDisp = createCursorDisplacement(app, config);
@@ -80,7 +74,7 @@ attachPointer(app.canvas, {
 if (motionOn) {
   app.ticker.add((ticker) => {
     const dtSec = ticker.deltaMS / 1000;
-    stepCaustics(caustics, dtSec, config);
+    pond.step(dtSec);
     stepAmbientDisplacement(ambient, dtSec, config);
     elapsed += dtSec;
     for (const spec of flowerSpecs) {
