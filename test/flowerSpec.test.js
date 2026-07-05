@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createFlowerSpecs, stepFlowerSpec } from '../src/scene/flowerSpec.js';
+import { createFlowerSpecs, stepFlowerSpec, resolveFlowerCollisions } from '../src/scene/flowerSpec.js';
 import { mulberry32 } from '../src/util/rng.js';
 import { config } from '../src/config.js';
 
@@ -70,3 +70,34 @@ function makeSpec(overrides) {
     ...overrides,
   };
 }
+
+describe('resolveFlowerCollisions', () => {
+  const cfg = { flowers: { collisionIterations: 3, bounce: 5 } };
+  const flower = (o) => ({ x: 0, y: 0, vx: 0, vy: 0, radius: 40, ...o });
+
+  it('separates two overlapping flowers so they no longer overlap', () => {
+    const a = flower({ x: 100, y: 100 });
+    const b = flower({ x: 120, y: 100 }); // 20 apart, radii sum 80 → overlapping
+    resolveFlowerCollisions([a, b], cfg);
+    const dist = Math.hypot(b.x - a.x, b.y - a.y);
+    expect(dist).toBeGreaterThanOrEqual(a.radius + b.radius - 1e-6);
+  });
+
+  it('pushes them apart and imparts opposite bounce velocities', () => {
+    const a = flower({ x: 100, y: 100 });
+    const b = flower({ x: 130, y: 100 });
+    resolveFlowerCollisions([a, b], cfg);
+    expect(a.x).toBeLessThan(100);
+    expect(b.x).toBeGreaterThan(130);
+    expect(a.vx).toBeLessThan(0);
+    expect(b.vx).toBeGreaterThan(0);
+  });
+
+  it('leaves non-overlapping flowers untouched', () => {
+    const a = flower({ x: 0, y: 0, vx: 1, vy: 2 });
+    const b = flower({ x: 200, y: 0, vx: 3, vy: 4 });
+    resolveFlowerCollisions([a, b], cfg);
+    expect(a).toMatchObject({ x: 0, y: 0, vx: 1, vy: 2 });
+    expect(b).toMatchObject({ x: 200, y: 0, vx: 3, vy: 4 });
+  });
+});

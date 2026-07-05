@@ -7,8 +7,8 @@ export const config = {
   },
   caustics: { alpha: 0.18, scale: 1.6, speedX: 0.02, speedY: 0.015, blend: 'add' },
   flowers: {
-    baseCount: 85,
-    minCount: 28,
+    baseCount: 42,
+    minCount: 16,
     referenceArea: 1280 * 720,
     depthLayers: 3,
     // All flowers on the surface: uniform size, no blur, no depth tint.
@@ -16,10 +16,14 @@ export const config = {
     alphaByDepth: [1, 1, 1],
     blurByDepth: [0, 0, 0],
     tintByDepth: ['#ffffff', '#ffffff', '#ffffff'],
+    // No-overlap collisions: flowers push apart and bounce off each other.
+    collisionRadiusFactor: 0.4,
+    collisionIterations: 3,
+    bounce: 5,
     drift: { speedMin: 3, speedMax: 9 },
-    bob: { ampMin: 3, ampMax: 8, freqMin: 0.15, freqMax: 0.4 },
+    bob: { ampMin: 1, ampMax: 3, freqMin: 0.15, freqMax: 0.4 },
     spin: { min: -0.06, max: 0.06 },
-    sizePx: 150,
+    sizePx: 175,
   },
   ripples: {
     ambientScale: 14,

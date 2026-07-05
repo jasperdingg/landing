@@ -5,7 +5,7 @@ import { createCaustics, stepCaustics } from './scene/caustics.js';
 import { createVignette } from './scene/vignette.js';
 import { createAmbientDisplacement, stepAmbientDisplacement } from './scene/ambientDisplacement.js';
 import { mulberry32 } from './util/rng.js';
-import { createFlowerSpecs, stepFlowerSpec } from './scene/flowerSpec.js';
+import { createFlowerSpecs, stepFlowerSpec, resolveFlowerCollisions } from './scene/flowerSpec.js';
 import { loadFlowerTextures, renderFlowerField, updateFlowerSprites } from './scene/flowers.js';
 import { spawnRipple, stepRipples } from './input/ripples.js';
 import { attachPointer } from './input/pointer.js';
@@ -91,6 +91,7 @@ if (motionOn) {
       }
       stepFlowerSpec(spec, dtSec, elapsed, bounds, config);
     }
+    resolveFlowerCollisions(flowerSpecs, config);
     updateFlowerSprites(flowerSprites, flowerSpecs);
     ripples = stepRipples(ripples, dtSec, config);
     drawCursorDisplacement(cursorDisp, ripples, config);
