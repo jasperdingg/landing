@@ -5,7 +5,7 @@ import { createCaustics, stepCaustics } from './scene/caustics.js';
 import { createVignette } from './scene/vignette.js';
 import { createAmbientDisplacement, stepAmbientDisplacement } from './scene/ambientDisplacement.js';
 import { mulberry32 } from './util/rng.js';
-import { createFlowerSpecs } from './scene/flowerSpec.js';
+import { createFlowerSpecs, stepFlowerSpec } from './scene/flowerSpec.js';
 import { loadFlowerTextures, renderFlowerField, updateFlowerSprites } from './scene/flowers.js';
 
 const app = new Application();
@@ -43,8 +43,13 @@ overlay.addChild(createVignette(app, config));
 const ambient = createAmbientDisplacement(app, config);
 world.filters = [ambient.filter];
 
+let elapsed = 0;
+
 app.ticker.add((ticker) => {
   const dtSec = ticker.deltaMS / 1000;
   stepCaustics(caustics, dtSec, config);
   stepAmbientDisplacement(ambient, dtSec, config);
+  elapsed += dtSec;
+  for (const spec of flowerSpecs) stepFlowerSpec(spec, dtSec, elapsed, bounds, config);
+  updateFlowerSprites(flowerSprites, flowerSpecs);
 });

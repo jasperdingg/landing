@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createFlowerSpecs } from '../src/scene/flowerSpec.js';
+import { createFlowerSpecs, stepFlowerSpec } from '../src/scene/flowerSpec.js';
 import { mulberry32 } from '../src/util/rng.js';
 import { config } from '../src/config.js';
 
@@ -33,3 +33,40 @@ describe('createFlowerSpecs', () => {
     }
   });
 });
+
+describe('stepFlowerSpec', () => {
+  const baseBounds = { width: 100, height: 100, margin: 10 };
+
+  it('advances position by velocity * dtSec', () => {
+    const spec = makeSpec({ x: 10, y: 10, baseVx: 20, baseVy: 0, vx: 20, vy: 0 });
+    stepFlowerSpec(spec, 0.5, 0, baseBounds, config);
+    expect(spec.x).toBeCloseTo(20, 5);
+  });
+
+  it('wraps x around the right edge', () => {
+    const spec = makeSpec({ x: 109, y: 10, baseVx: 20, baseVy: 0, vx: 20, vy: 0 });
+    stepFlowerSpec(spec, 0.5, 0, baseBounds, config); // x -> 119, > width+margin(110)
+    expect(spec.x).toBeCloseTo(119 - (baseBounds.width + 2 * baseBounds.margin), 5);
+  });
+
+  it('eases a disturbed velocity back toward the base drift', () => {
+    const spec = makeSpec({ x: 50, y: 50, baseVx: 5, baseVy: 0, vx: 105, vy: 0 });
+    stepFlowerSpec(spec, 0.1, 0, baseBounds, config);
+    expect(spec.vx).toBeLessThan(105);
+    expect(spec.vx).toBeGreaterThan(5);
+  });
+
+  it('sets bobOffset from amplitude and phase', () => {
+    const spec = makeSpec({ x: 50, y: 50, bobAmp: 10, bobFreq: 0.25, bobPhase: 0 });
+    stepFlowerSpec(spec, 0.016, 1, baseBounds, config); // sin(2π*0.25*1)=sin(π/2)=1
+    expect(spec.bobOffset).toBeCloseTo(10, 5);
+  });
+});
+
+function makeSpec(overrides) {
+  return {
+    textureIndex: 0, depth: 0, x: 0, y: 0, scale: 1, rotation: 0, spin: 0,
+    baseVx: 0, baseVy: 0, vx: 0, vy: 0, bobAmp: 0, bobFreq: 0, bobPhase: 0, bobOffset: 0,
+    ...overrides,
+  };
+}
