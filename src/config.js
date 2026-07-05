@@ -33,7 +33,9 @@ export const config = {
     spawnIntervalMs: 45,
     maxRipples: 60,
   },
-  repulsion: { radius: 150, strength: 900, springBack: 3.5 },
+  // radius/strength = soft flee field; clearRadius = hard bubble the cursor
+  // keeps empty (flowers physically can't enter it).
+  repulsion: { radius: 260, strength: 3200, clearRadius: 95, springBack: 2.5 },
   vignette: { alpha: 0.55, innerRadius: 0.42, outerRadius: 0.95 },
   motion: { forceReducedMotion: false },
 };
