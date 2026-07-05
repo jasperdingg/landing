@@ -335,6 +335,154 @@ function drawWaterLily(rng, colors, scale = 0.78) {
   return canvas;
 }
 
+// ---------------------------------------------------------------- fern sprigs
+
+function drawFern(rng) {
+  const canvas = createCanvas(SIZE, SIZE);
+  const ctx = canvas.getContext('2d');
+
+  const hue = lerp(95, 150, rng());
+  const sat = lerp(0.3, 0.48, rng());
+  const light = lerp(0.3, 0.42, rng());
+  const pairs = Math.round(lerp(9, 14, rng()));
+  const curve = (rng() - 0.5) * SIZE * 0.5; // rachis bend
+  const len = SIZE * lerp(0.82, 0.94, rng());
+  const baseY = C + len / 2;
+
+  // rachis (central stem): quadratic curve upward
+  const tipX = C + curve * 0.4;
+  const tipY = baseY - len;
+  const midX = C + curve;
+  const midY = baseY - len * 0.5;
+  const stemAt = (t) => {
+    // quadratic bezier point + tangent
+    const x = (1 - t) * (1 - t) * C + 2 * (1 - t) * t * midX + t * t * tipX;
+    const y = (1 - t) * (1 - t) * baseY + 2 * (1 - t) * t * midY + t * t * tipY;
+    const dx = 2 * (1 - t) * (midX - C) + 2 * t * (tipX - midX);
+    const dy = 2 * (1 - t) * (midY - baseY) + 2 * t * (tipY - midY);
+    const dLen = Math.hypot(dx, dy) || 1;
+    return { x, y, tx: dx / dLen, ty: dy / dLen };
+  };
+
+  ctx.strokeStyle = hsl(hue - 5, sat + 0.05, light - 0.08);
+  ctx.lineWidth = 4.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(C, baseY);
+  ctx.quadraticCurveTo(midX, midY, tipX, tipY);
+  ctx.stroke();
+
+  // paired leaflets along the rachis, shrinking toward the tip
+  for (let i = 0; i < pairs; i++) {
+    const t = 0.08 + (i / pairs) * 0.88;
+    const p = stemAt(t);
+    const taper = 1 - t * 0.75;
+    const llen = SIZE * 0.16 * taper * lerp(0.85, 1.15, rng());
+    const lwid = llen * lerp(0.24, 0.32, rng());
+    for (const side of [-1, 1]) {
+      // leaflet direction: perpendicular to stem, swept toward the tip
+      const px = -p.ty * side;
+      const py = p.tx * side;
+      const sweep = 0.55; // lean toward tip
+      let dx = px + p.tx * sweep;
+      let dy = py + p.ty * sweep;
+      const dl = Math.hypot(dx, dy);
+      dx /= dl;
+      dy /= dl;
+      const ang = Math.atan2(dy, dx) + Math.PI / 2 + (rng() - 0.5) * 0.15;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(ang);
+      const g = ctx.createLinearGradient(0, 0, 0, -llen);
+      g.addColorStop(0, hsl(hue, sat, light - 0.05));
+      g.addColorStop(1, hsl(hue - 8, sat + 0.06, light + 0.13));
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(lwid, -llen * 0.45, 0, -llen);
+      ctx.quadraticCurveTo(-lwid, -llen * 0.45, 0, 0);
+      ctx.closePath();
+      ctx.fill();
+      // midrib
+      ctx.strokeStyle = hsl(hue - 6, sat, light + 0.22, 0.35);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, -llen * 0.08);
+      ctx.lineTo(0, -llen * 0.9);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+  return canvas;
+}
+
+// ---------------------------------------------------- water hyacinth clusters
+
+function hyacinthFloret(ctx, rng, x, y, r, hueShift) {
+  const petals = 6;
+  const rot = rng() * Math.PI * 2;
+  for (let i = 0; i < petals; i++) {
+    const a = rot + (i / petals) * Math.PI * 2;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(a);
+    const g = ctx.createLinearGradient(0, 0, 0, -r);
+    g.addColorStop(0, hsl(268 + hueShift, 0.32, 0.52));
+    g.addColorStop(1, hsl(276 + hueShift, 0.42, 0.74));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(0, -r * 0.55, r * 0.34, r * 0.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  // violet throat + tiny golden eye (water-hyacinth signature)
+  const throat = ctx.createRadialGradient(x, y, 0, x, y, r * 0.4);
+  throat.addColorStop(0, hsl(265 + hueShift, 0.55, 0.32));
+  throat.addColorStop(1, hsl(268 + hueShift, 0.4, 0.45, 0));
+  ctx.fillStyle = throat;
+  ctx.beginPath();
+  ctx.arc(x, y, r * 0.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#e8c95e';
+  ctx.beginPath();
+  ctx.arc(x, y, r * 0.09, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawHyacinth(rng) {
+  const canvas = createCanvas(SIZE, SIZE);
+  const ctx = canvas.getContext('2d');
+  const spread = C * 0.52;
+  const florets = Math.round(lerp(7, 10, rng()));
+  const hueShift = (rng() - 0.5) * 14;
+
+  // whisper of shadow so the cluster coheres (kept extremely subtle)
+  const back = ctx.createRadialGradient(C, C, 0, C, C, spread);
+  back.addColorStop(0, 'rgba(25,18,40,0.16)');
+  back.addColorStop(1, 'rgba(25,18,40,0)');
+  ctx.fillStyle = back;
+  ctx.beginPath();
+  ctx.arc(C, C, spread, 0, Math.PI * 2);
+  ctx.fill();
+
+  // florets: one central, the rest packed close (golden-angle placement)
+  const placed = [{ x: C, y: C, r: C * lerp(0.24, 0.28, rng()) }];
+  for (let i = 1; i < florets; i++) {
+    const a = i * 2.399963 + rng() * 0.5;
+    const rr = spread * (0.42 + 0.5 * Math.sqrt(i / florets)) * lerp(0.9, 1.05, rng());
+    placed.push({
+      x: C + Math.cos(a) * rr,
+      y: C + Math.sin(a) * rr,
+      r: C * lerp(0.18, 0.24, rng()) * (1 - 0.18 * (i / florets)),
+    });
+  }
+  // draw outer florets first so the central one overlaps them
+  for (let i = placed.length - 1; i >= 0; i--) {
+    hyacinthFloret(ctx, rng, placed[i].x, placed[i].y, placed[i].r, hueShift);
+  }
+  return canvas;
+}
+
 // ------------------------------------------------------------------ generate
 
 // Seven unique lily pads — every one gets its own seed, so shape, hue, veins,
@@ -368,3 +516,13 @@ save(
   }),
   'waterlily-gold.png',
 );
+
+// Three unique floating fern sprigs.
+for (let i = 0; i < 3; i++) {
+  save(drawFern(mulberry32(7100 + i * 131)), `fern-${i + 1}.png`);
+}
+
+// Two unique water-hyacinth blossom clusters (lavender accent).
+for (let i = 0; i < 2; i++) {
+  save(drawHyacinth(mulberry32(8200 + i * 149)), `hyacinth-${i + 1}.png`);
+}
