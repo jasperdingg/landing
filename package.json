@@ -8,8 +8,8 @@
   },
   "scripts": {
     "gen": "node scripts/gen-manifest.js",
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "npm run gen && vite",
+    "build": "npm run gen && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest"
