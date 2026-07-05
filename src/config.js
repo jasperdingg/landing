@@ -70,6 +70,27 @@ export const config = {
     swayFreqMax: 0.2,
     color: '#bfe8d8',
   },
+  fish: {
+    sizePx: 190,
+    speedMin: 55,
+    speedMax: 100,
+    wanderAmp: 0.55,
+    wanderFreq: 0.5,
+    turnBiasMax: 0.25,
+    cruiseMin: 7,
+    cruiseMax: 14,
+    cooldownMin: 3,
+    cooldownMax: 8,
+    exitTurnRate: 1.2,
+    wagBase: 4,
+    wagPerSpeed: 0.05,
+    wagAmp: 0.38,
+    margin: 150,
+    repulseRadius: 130,
+    repulseStrength: 1500,
+    rippleIntervalMs: 260,
+    alpha: 0.95,
+  },
 };
 
 export default config;
