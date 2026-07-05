@@ -5,6 +5,7 @@ import { createAmbientDisplacement, stepAmbientDisplacement } from './scene/ambi
 import { mulberry32 } from './util/rng.js';
 import { createFlowerSpecs, stepFlowerSpec, resolveFlowerCollisions } from './scene/flowerSpec.js';
 import { loadFlowerTextures, renderFlowerField, updateFlowerSprites } from './scene/flowers.js';
+import { createReflections, updateReflections } from './scene/reflections.js';
 import { spawnRipple, stepRipples } from './input/ripples.js';
 import { attachPointer } from './input/pointer.js';
 import { repulsionForce } from './input/repulsion.js';
@@ -47,6 +48,9 @@ const flowerCount = flowerCountForViewport(app.screen.width, app.screen.height, 
 const flowerSpecs = createFlowerSpecs(flowerCount, bounds, mulberry32(7), config);
 const flowerSprites = renderFlowerField(flowerSpecs, textures, flowerLayers, config);
 updateFlowerSprites(flowerSprites, flowerSpecs);
+
+const reflections = createReflections(app, flowerSprites, flowerSpecs, config);
+world.addChildAt(reflections.container, world.getChildIndex(flowerLayers[0]));
 
 flowerLayers.forEach((layer, depth) => {
   const b = config.flowers.blurByDepth[depth];
@@ -118,6 +122,7 @@ if (motionOn) {
     }
     resolveFlowerCollisions(flowerSpecs, config);
     updateFlowerSprites(flowerSprites, flowerSpecs);
+    updateReflections(reflections.sprites, flowerSprites, flowerSpecs, config);
     ripples = stepRipples(ripples, dtSec, config);
     drawCursorDisplacement(cursorDisp, ripples, config);
   });
