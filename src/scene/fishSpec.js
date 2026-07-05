@@ -4,7 +4,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 export function createFishState() {
   return {
     phase: 'idle',
-    timer: 2,
+    timer: 0.6,
     x: -9999,
     y: -9999,
     heading: 0,
