@@ -12,6 +12,7 @@ export function createFishState() {
     wagPhase: 0,
     turnBias: 0,
     wanderPhase: 0,
+    entered: false,
   };
 }
 
@@ -31,6 +32,7 @@ export function spawnFish(state, bounds, cfg, rand) {
   state.wanderPhase = rand() * TWO_PI;
   state.phase = 'swim';
   state.timer = lerp(cfg.fish.cruiseMin, cfg.fish.cruiseMax, rand());
+  state.entered = false;
   return state;
 }
 
@@ -53,6 +55,20 @@ export function stepFish(state, dtSec, timeSec, bounds, cfg, rand) {
     state.heading +=
       (state.turnBias + Math.sin(timeSec * cfg.fish.wanderFreq * TWO_PI + state.wanderPhase) * cfg.fish.wanderAmp) *
       dtSec;
+    // soft wall: once inside, steer back toward the interior near the edges
+    // so the visit lasts the whole cruise instead of clipping out early
+    if (state.entered) {
+      const wall = cfg.fish.wallDist;
+      const dEdge = Math.min(state.x, state.y, bounds.width - state.x, bounds.height - state.y);
+      if (dEdge < wall) {
+        const desired = Math.atan2(bounds.height / 2 - state.y, bounds.width / 2 - state.x);
+        let diff = desired - state.heading;
+        while (diff > Math.PI) diff -= TWO_PI;
+        while (diff < -Math.PI) diff += TWO_PI;
+        const urgency = 1 - Math.max(0, dEdge) / wall;
+        state.heading += Math.max(-1, Math.min(1, diff)) * cfg.fish.wallTurnRate * urgency * dtSec;
+      }
+    }
   } else {
     // leaving: steer toward the nearest edge
     const cx = bounds.width / 2;
@@ -68,7 +84,12 @@ export function stepFish(state, dtSec, timeSec, bounds, cfg, rand) {
   state.y += Math.sin(state.heading) * state.speed * dtSec;
   state.wagPhase += (cfg.fish.wagBase + state.speed * cfg.fish.wagPerSpeed) * dtSec;
 
-  if (distOutside(state, bounds) > cfg.fish.margin * 1.3) {
+  if (distOutside(state, bounds) === 0) state.entered = true;
+
+  // Only count as "left" once the fish has actually been on screen (or its
+  // cruise expired) — otherwise a meander near the entry edge ends the visit
+  // before it ever arrives.
+  if ((state.entered || state.timer <= 0) && distOutside(state, bounds) > cfg.fish.margin * 1.3) {
     state.phase = 'idle';
     state.timer = lerp(cfg.fish.cooldownMin, cfg.fish.cooldownMax, rand());
   }

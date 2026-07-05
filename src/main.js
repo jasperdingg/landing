@@ -65,6 +65,8 @@ if (fishTextures) {
   fishState = createFishState();
   fish = createFish(fishTextures, config);
   world.addChildAt(fish.container, world.getChildIndex(reflections.container));
+  // dev observability: live fish state in the console (state object is mutated in place)
+  window.__pond = { fishState, fish };
 }
 
 flowerLayers.forEach((layer, depth) => {

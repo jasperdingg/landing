@@ -63,6 +63,26 @@ describe('stepFish', () => {
     expect(fast.wagPhase).toBeGreaterThan(slow.wagPhase);
   });
 
+  it('does not end the visit near the entry edge before it has been on screen', () => {
+    const s = spawnFish(createFishState(), bounds, config, mulberry32(9));
+    // force it to face straight back out from where it spawned
+    s.heading += Math.PI;
+    s.timer = 10; // cruise still active
+    // step a short while: it drifts further outside, but must NOT go idle
+    for (let i = 0; i < 120; i++) stepFish(s, 1 / 60, i / 60, bounds, config, mulberry32(10));
+    expect(s.phase).toBe('swim');
+    expect(s.entered).toBe(false);
+  });
+
+  it('steers back toward the interior near an edge while cruising', () => {
+    const s = { ...createFishState(), phase: 'swim', timer: 10, speed: 80, entered: true, heading: Math.PI, x: 40, y: 400, turnBias: 0, wanderPhase: 0 };
+    // heading π = straight at the left edge; soft wall should bend it away
+    for (let i = 0; i < 60; i++) stepFish(s, 1 / 60, i / 60, bounds, config, mulberry32(11));
+    // after a second of wall steering it should no longer be aimed outward
+    expect(Math.cos(s.heading)).toBeGreaterThan(-0.5);
+    expect(s.phase).toBe('swim');
+  });
+
   it('eventually leaves the screen and enters cooldown', () => {
     const s = spawnFish(createFishState(), bounds, config, mulberry32(7));
     const rand = mulberry32(8);
