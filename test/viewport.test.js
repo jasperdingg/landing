@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { flowerCountForViewport, prefersReducedMotion } from '../src/responsive/viewport.js';
+import { flowerCountForViewport, particleCountForViewport, prefersReducedMotion } from '../src/responsive/viewport.js';
 import { config } from '../src/config.js';
 
 describe('flowerCountForViewport', () => {
@@ -20,6 +20,13 @@ describe('flowerCountForViewport', () => {
 
   it('floors at minCount for a tiny viewport', () => {
     expect(flowerCountForViewport(100, 100, config)).toBe(config.flowers.minCount);
+  });
+});
+
+describe('particleCountForViewport', () => {
+  it('returns ~baseCount at the reference viewport and respects the floor', () => {
+    expect(particleCountForViewport(1280, 720, config)).toBe(config.particles.baseCount);
+    expect(particleCountForViewport(100, 100, config)).toBe(config.particles.minCount);
   });
 });
 

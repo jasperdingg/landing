@@ -9,7 +9,9 @@ import { spawnRipple, stepRipples } from './input/ripples.js';
 import { attachPointer } from './input/pointer.js';
 import { repulsionForce } from './input/repulsion.js';
 import { createCursorDisplacement, drawCursorDisplacement } from './input/cursorDisplacement.js';
-import { flowerCountForViewport, prefersReducedMotion } from './responsive/viewport.js';
+import { createParticleSpecs, stepParticle } from './scene/particleSpec.js';
+import { createParticles, updateParticles } from './scene/particles.js';
+import { flowerCountForViewport, particleCountForViewport, prefersReducedMotion } from './responsive/viewport.js';
 
 const app = new Application();
 await app.init({
@@ -29,6 +31,12 @@ app.stage.addChild(overlay);
 
 const pond = createPondWater(app, config);
 world.addChild(pond.mesh);
+
+const particleCount = particleCountForViewport(app.screen.width, app.screen.height, config);
+const particleSpecs = createParticleSpecs(particleCount, { width: app.screen.width, height: app.screen.height }, mulberry32(11), config);
+const particles = createParticles(app, particleSpecs, config);
+world.addChild(particles.container);
+updateParticles(particles.sprites, particleSpecs);
 
 const flowerLayers = [new Container(), new Container(), new Container()];
 for (const layer of flowerLayers) world.addChild(layer);
@@ -75,6 +83,8 @@ if (motionOn) {
   app.ticker.add((ticker) => {
     const dtSec = ticker.deltaMS / 1000;
     pond.step(dtSec);
+    for (const p of particleSpecs) stepParticle(p, dtSec, elapsed, { width: app.screen.width, height: app.screen.height });
+    updateParticles(particles.sprites, particleSpecs);
     stepAmbientDisplacement(ambient, dtSec, config);
     elapsed += dtSec;
     for (const spec of flowerSpecs) {
