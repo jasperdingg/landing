@@ -1,0 +1,36 @@
+export const config = {
+  water: {
+    topColor: '#bfe6ff',
+    midColor: '#4aa8e0',
+    deepColor: '#1f6fb2',
+    sun: { x: 0.5, y: 0.26, radius: 0.55, color: '#ffffff', intensity: 0.9 },
+  },
+  caustics: { alpha: 0.18, scale: 1.6, speedX: 0.02, speedY: 0.015, blend: 'add' },
+  flowers: {
+    baseCount: 46,
+    minCount: 14,
+    referenceArea: 1280 * 720,
+    depthLayers: 3,
+    scaleByDepth: [0.55, 0.85, 1.25],
+    alphaByDepth: [0.8, 0.92, 1.0],
+    blurByDepth: [1.6, 0.6, 0],
+    tintByDepth: ['#bfe0ef', '#e6f4ff', '#ffffff'],
+    drift: { speedMin: 3, speedMax: 9 },
+    bob: { ampMin: 3, ampMax: 8, freqMin: 0.15, freqMax: 0.4 },
+    spin: { min: -0.06, max: 0.06 },
+    sizePx: 150,
+  },
+  ripples: {
+    ambientScale: 14,
+    ambientSpeed: { x: 8, y: 5 },
+    cursorScale: 42,
+    ring: { life: 1.4, speed: 260, thickness: 40, strength: 0.9 },
+    spawnIntervalMs: 45,
+    maxRipples: 60,
+  },
+  repulsion: { radius: 150, strength: 900, springBack: 3.5 },
+  vignette: { alpha: 0.55, innerRadius: 0.42, outerRadius: 0.95 },
+  motion: { forceReducedMotion: false },
+};
+
+export default config;

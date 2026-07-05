@@ -1,0 +1,4 @@
+node_modules/
+dist/
+public/flowers/flowers.json
+.DS_Store
