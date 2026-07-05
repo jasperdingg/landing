@@ -11,6 +11,7 @@ import { spawnRipple, stepRipples } from './input/ripples.js';
 import { attachPointer } from './input/pointer.js';
 import { repulsionForce } from './input/repulsion.js';
 import { createCursorDisplacement, drawCursorDisplacement } from './input/cursorDisplacement.js';
+import { flowerCountForViewport, prefersReducedMotion } from './responsive/viewport.js';
 
 const app = new Application();
 await app.init({
@@ -38,7 +39,8 @@ for (const layer of flowerLayers) world.addChild(layer);
 
 const bounds = { width: app.screen.width, height: app.screen.height, margin: 120 };
 const textures = await loadFlowerTextures(app, config);
-const flowerSpecs = createFlowerSpecs(config.flowers.baseCount, bounds, mulberry32(7), config);
+const flowerCount = flowerCountForViewport(app.screen.width, app.screen.height, config);
+const flowerSpecs = createFlowerSpecs(flowerCount, bounds, mulberry32(7), config);
 const flowerSprites = renderFlowerField(flowerSpecs, textures, flowerLayers, config);
 updateFlowerSprites(flowerSprites, flowerSpecs);
 
@@ -57,7 +59,7 @@ let lastRippleAt = 0;
 attachPointer(app.canvas, {
   onMove: (p) => {
     pointer = { x: p.x, y: p.y, active: true };
-    if (elapsed * 1000 - lastRippleAt >= config.ripples.spawnIntervalMs) {
+    if (motionOn && elapsed * 1000 - lastRippleAt >= config.ripples.spawnIntervalMs) {
       ripples.push(spawnRipple(p.x, p.y, config));
       lastRippleAt = elapsed * 1000;
     }
@@ -65,17 +67,17 @@ attachPointer(app.canvas, {
   onLeave: () => { pointer.active = false; },
 });
 
+const motionOn = !prefersReducedMotion(window.matchMedia?.bind(window)) && !config.motion.forceReducedMotion;
+
 app.ticker.add((ticker) => {
   const dtSec = ticker.deltaMS / 1000;
+  if (!motionOn) return;
   stepCaustics(caustics, dtSec, config);
   stepAmbientDisplacement(ambient, dtSec, config);
   elapsed += dtSec;
   for (const spec of flowerSpecs) {
     if (pointer.active) {
-      const f = repulsionForce(
-        spec.x, spec.y, pointer.x, pointer.y,
-        config.repulsion.radius, config.repulsion.strength,
-      );
+      const f = repulsionForce(spec.x, spec.y, pointer.x, pointer.y, config.repulsion.radius, config.repulsion.strength);
       spec.vx += f.x * dtSec;
       spec.vy += f.y * dtSec;
     }
@@ -84,4 +86,10 @@ app.ticker.add((ticker) => {
   updateFlowerSprites(flowerSprites, flowerSpecs);
   ripples = stepRipples(ripples, dtSec, config);
   drawCursorDisplacement(cursorDisp, ripples, config);
+});
+
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => window.location.reload(), 250);
 });
