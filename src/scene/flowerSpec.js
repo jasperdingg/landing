@@ -1,55 +1,89 @@
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-export function createFlowerSpecs(count, bounds, rng, cfg) {
-  const specs = [];
+function baseSpec(rng, cfg, depth, x, y, scale) {
+  return {
+    textureIndex: Math.floor(rng() * 1000000),
+    depth,
+    x,
+    y,
+    homeX: x,
+    homeY: y,
+    scale,
+    // collision radius derived from on-screen size (PNGs have transparent margins)
+    radius: cfg.flowers.sizePx * scale * cfg.flowers.collisionRadiusFactor,
+    rotation: rng() * Math.PI * 2,
+    spin: lerp(cfg.flowers.spin.min, cfg.flowers.spin.max, rng()),
+    vx: 0,
+    vy: 0,
+    bobAmp: lerp(cfg.flowers.bob.ampMin, cfg.flowers.bob.ampMax, rng()),
+    bobFreq: lerp(cfg.flowers.bob.freqMin, cfg.flowers.bob.freqMax, rng()),
+    bobPhase: rng() * Math.PI * 2,
+    bobOffset: 0,
+  };
+}
+
+const inBox = (x, y, box) => box && x > box.x && x < box.x + box.w && y > box.y && y < box.y + box.h;
+
+// layout (optional): { points, textureIndices, sizePx, radius, avoid }
+// — points become pinned homes for small "letter blossoms" spelling the name;
+//   ambient flora homes are kept outside the `avoid` box.
+export function createFlowerSpecs(count, bounds, rng, cfg, layout = null) {
+  const letters = [];
+  if (layout && layout.points) {
+    for (const p of layout.points) {
+      const s = baseSpec(rng, cfg, 2, p.x, p.y, lerp(0.92, 1.08, rng()));
+      s.letter = true;
+      s.sizePx = layout.sizePx;
+      s.radius = layout.radius;
+      s.homeStiffness = 11; // letters re-form faster than ambient flora
+      s.textureIndex = layout.textureIndices[Math.floor(rng() * layout.textureIndices.length)];
+      s.bobAmp = lerp(0.4, 1.2, rng());
+      s.spin = lerp(cfg.flowers.spin.min, cfg.flowers.spin.max, rng()) * 0.6;
+      letters.push(s);
+    }
+  }
+
+  const ambient = [];
   const layers = cfg.flowers.depthLayers;
   for (let i = 0; i < count; i++) {
     const depth = i % layers;
     const scale = cfg.flowers.scaleByDepth[depth] * lerp(0.9, 1.1, rng());
-    const x = rng() * bounds.width;
-    const y = rng() * bounds.height;
-    specs.push({
-      textureIndex: Math.floor(rng() * 1000000),
-      depth,
-      x,
-      y,
-      homeX: x,
-      homeY: y,
-      scale,
-      // collision radius derived from on-screen size (PNGs have transparent margins)
-      radius: cfg.flowers.sizePx * scale * cfg.flowers.collisionRadiusFactor,
-      rotation: rng() * Math.PI * 2,
-      spin: lerp(cfg.flowers.spin.min, cfg.flowers.spin.max, rng()),
-      vx: 0,
-      vy: 0,
-      bobAmp: lerp(cfg.flowers.bob.ampMin, cfg.flowers.bob.ampMax, rng()),
-      bobFreq: lerp(cfg.flowers.bob.freqMin, cfg.flowers.bob.freqMax, rng()),
-      bobPhase: rng() * Math.PI * 2,
-      bobOffset: 0,
-    });
+    let x = rng() * bounds.width;
+    let y = rng() * bounds.height;
+    for (let tries = 0; tries < 24 && layout && inBox(x, y, layout.avoid); tries++) {
+      x = rng() * bounds.width;
+      y = rng() * bounds.height;
+    }
+    ambient.push(baseSpec(rng, cfg, depth, x, y, scale));
   }
-  // Relax into non-overlapping rest positions, then pin those as each flower's
-  // home so it can settle back there after the cursor disturbs it.
+  // Relax the ambient flora into non-overlapping rest positions (letter homes
+  // stay pinned exactly on the letterforms), then pin ambient homes there.
   for (let r = 0; r < 12; r++) {
-    resolveFlowerCollisions(specs, cfg);
-    for (const s of specs) {
+    resolveFlowerCollisions(ambient, cfg);
+    for (const s of ambient) {
       s.x = clamp(s.x, s.radius, bounds.width - s.radius);
       s.y = clamp(s.y, s.radius, bounds.height - s.radius);
+      if (layout && inBox(s.x, s.y, layout.avoid)) {
+        // nudged into the name zone during relaxation — push back out
+        const cx = layout.avoid.x + layout.avoid.w / 2;
+        s.x = s.x < cx ? layout.avoid.x - s.radius : layout.avoid.x + layout.avoid.w + s.radius;
+        s.x = clamp(s.x, s.radius, bounds.width - s.radius);
+      }
       s.vx = 0;
       s.vy = 0;
     }
   }
-  for (const s of specs) {
+  for (const s of ambient) {
     s.homeX = s.x;
     s.homeY = s.y;
   }
-  return specs;
+  return [...letters, ...ambient];
 }
 
 export function stepFlowerSpec(spec, dtSec, timeSec, cfg) {
   // Damped spring pulling the flower back toward its home position.
-  const k = cfg.flowers.homeStiffness;
+  const k = spec.homeStiffness || cfg.flowers.homeStiffness;
   const damp = Math.min(1, cfg.flowers.homeDamping * dtSec);
   spec.vx += (spec.homeX - spec.x) * k * dtSec;
   spec.vy += (spec.homeY - spec.y) * k * dtSec;

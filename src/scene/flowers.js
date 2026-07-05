@@ -28,12 +28,20 @@ export async function loadFlowerTextures(app, cfg) {
   } catch {
     names = [];
   }
-  if (!names.length) return createPlaceholderTextures(app, 6);
+  if (!names.length) {
+    const textures = createPlaceholderTextures(app, 6);
+    return { textures, names: textures.map((_, i) => `placeholder-${i}`) };
+  }
   const loaded = await Promise.all(
     names.map((n) => Assets.load(`${base}flowers/${encodeURIComponent(n)}`).catch(() => null)),
   );
+  const okNames = names.filter((_, i) => loaded[i]);
   const ok = loaded.filter(Boolean);
-  return ok.length ? ok : createPlaceholderTextures(app, 6);
+  if (!ok.length) {
+    const textures = createPlaceholderTextures(app, 6);
+    return { textures, names: textures.map((_, i) => `placeholder-${i}`) };
+  }
+  return { textures: ok, names: okNames };
 }
 
 export function renderFlowerField(specs, textures, layers, cfg) {
@@ -42,7 +50,7 @@ export function renderFlowerField(specs, textures, layers, cfg) {
     const tex = textures[spec.textureIndex % textures.length];
     const sp = new Sprite(tex);
     sp.anchor.set(0.5);
-    const targetPx = cfg.flowers.sizePx * spec.scale;
+    const targetPx = (spec.sizePx || cfg.flowers.sizePx) * spec.scale;
     sp.scale.set(targetPx / Math.max(tex.width, tex.height));
     sp.alpha = cfg.flowers.alphaByDepth[spec.depth];
     sp.tint = cfg.flowers.tintByDepth[spec.depth];
