@@ -341,9 +341,9 @@ function drawFern(rng) {
   const canvas = createCanvas(SIZE, SIZE);
   const ctx = canvas.getContext('2d');
 
-  const hue = lerp(95, 150, rng());
-  const sat = lerp(0.3, 0.48, rng());
-  const light = lerp(0.3, 0.42, rng());
+  const hue = lerp(100, 155, rng());
+  const sat = lerp(0.24, 0.36, rng());
+  const light = lerp(0.23, 0.33, rng());
   const pairs = Math.round(lerp(9, 14, rng()));
   const curve = (rng() - 0.5) * SIZE * 0.5; // rachis bend
   const len = SIZE * lerp(0.82, 0.94, rng());

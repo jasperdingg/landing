@@ -1,6 +1,6 @@
 import { Container, Sprite, Texture } from 'pixi.js';
 
-function createShadowTexture() {
+export function createShadowTexture() {
   const size = 128;
   const c = document.createElement('canvas');
   c.width = c.height = size;

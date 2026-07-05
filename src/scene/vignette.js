@@ -11,7 +11,7 @@ export function createVignette(app, cfg) {
   const outer = cfg.vignette.outerRadius * Math.max(w, h);
   const g = ctx.createRadialGradient(w / 2, h / 2, inner, w / 2, h / 2, outer);
   g.addColorStop(0, 'rgba(0,0,0,0)');
-  g.addColorStop(1, `rgba(0,20,40,${cfg.vignette.alpha})`);
+  g.addColorStop(1, `rgba(1,14,10,${cfg.vignette.alpha})`);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
   const sprite = new Sprite(Texture.from(c));

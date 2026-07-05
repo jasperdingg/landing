@@ -16,7 +16,8 @@ export const config = {
     scaleByDepth: [1, 1, 1],
     alphaByDepth: [1, 1, 1],
     blurByDepth: [0, 0, 0],
-    tintByDepth: ['#ffffff', '#ffffff', '#ffffff'],
+    // whisper of cool ambient grade so the flora sits in the emerald light
+    tintByDepth: ['#eef6f0', '#eef6f0', '#eef6f0'],
     // No-overlap collisions: flowers push apart and bounce off each other.
     collisionRadiusFactor: 0.4,
     collisionIterations: 3,
@@ -40,15 +41,16 @@ export const config = {
   // plus a soft "core" that gradually ejects any flower the cursor sits on
   // (coreRate = how fast it eases out, per second) so it can't be passed over.
   repulsion: { radius: 150, strength: 1600, coreRadius: 58, coreRate: 13, springBack: 2.5 },
-  vignette: { alpha: 0, innerRadius: 0.5, outerRadius: 1.0 },
+  vignette: { alpha: 0.32, innerRadius: 0.52, outerRadius: 1.08 },
+  shafts: { alpha: 0.14, angle: -0.32 },
   motion: { forceReducedMotion: false },
   pond: {
     bgColor: '#04160f',
     deepColor: '#04160f',
     shallowColor: '#0d3a2c',
     causticColor: '#7fe0c3',
-    causticIntensity: 0.3,
-    causticScale: 3.0,
+    causticIntensity: 0.38,
+    causticScale: 3.4,
     causticSpeed: 0.35,
     rayColor: '#bfffe9',
     rayIntensity: 0.16,
@@ -99,6 +101,8 @@ export const config = {
     repulseStrength: 9800,
     rippleIntervalMs: 260,
     alpha: 0.95,
+    tint: '#e9f3ec',
+    shadowAlpha: 0.34,
   },
 };
 

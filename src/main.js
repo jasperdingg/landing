@@ -1,6 +1,8 @@
 import { Application, Container, BlurFilter, Rectangle } from 'pixi.js';
 import { config } from './config.js';
 import { createPondWater } from './scene/pondWater.js';
+import { createVignette } from './scene/vignette.js';
+import { createLightShafts } from './scene/lightShafts.js';
 import { createAmbientDisplacement, stepAmbientDisplacement } from './scene/ambientDisplacement.js';
 import { mulberry32 } from './util/rng.js';
 import { createFlowerSpecs, stepFlowerSpec, resolveFlowerCollisions } from './scene/flowerSpec.js';
@@ -86,6 +88,12 @@ flowerLayers.forEach((layer, depth) => {
 const ambient = createAmbientDisplacement(app, config);
 const cursorDisp = createCursorDisplacement(app, config);
 world.filters = [ambient.filter, cursorDisp.filter];
+
+// undisplaced grade above the water world: emerald vignette + light shafts
+const overlay = new Container();
+app.stage.addChild(overlay);
+overlay.addChild(createVignette(app, config));
+overlay.addChild(createLightShafts(app, config));
 
 let elapsed = 0;
 

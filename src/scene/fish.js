@@ -1,4 +1,5 @@
 import { Assets, Container, Sprite } from 'pixi.js';
+import { createShadowTexture } from './shadows.js';
 
 const VARIANTS = ['goldfish', 'shubunkin'];
 
@@ -30,9 +31,21 @@ export function createFish(textures, cfg, sizeScale = 1) {
   tail.scale.set(scale);
   tail.y = bodyLen * scale * 0.5;
 
+  // soft depth shadow beneath the fish grounds it in the water
+  const shadow = new Sprite(createShadowTexture());
+  shadow.anchor.set(0.5);
+  const bl = bodyLen * scale;
+  shadow.width = bl * 1.1;
+  shadow.height = bl * 0.85;
+  shadow.alpha = cfg.fish.shadowAlpha;
+  shadow.y = bl * 0.12;
+
+  container.addChild(shadow);
   container.addChild(tail);
   container.addChild(body);
   container.alpha = cfg.fish.alpha;
+  // slight cool grade so the fish reads as sitting in the emerald water
+  container.tint = cfg.fish.tint;
   container.visible = false;
   return { container, body, tail };
 }
