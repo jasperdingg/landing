@@ -19,14 +19,15 @@ describe('spawnFish', () => {
       const s = spawnFish(createFishState(), bounds, config, mulberry32(seed));
       const outside = s.x < 0 || s.x > bounds.width || s.y < 0 || s.y > bounds.height;
       expect(outside).toBe(true);
-      // after swimming forward for a while it must be inside
-      const proj = 3; // seconds
-      const px = s.x + Math.cos(s.heading) * s.speed * proj * 3;
-      const py = s.y + Math.sin(s.heading) * s.speed * proj * 3;
-      // projected point should be much closer to centre than the spawn point
-      const dc0 = Math.hypot(s.x - 600, s.y - 400);
-      const dc1 = Math.hypot(px - 600, py - 400);
-      expect(dc1).toBeLessThan(dc0);
+      // heading points at the interior: the straight-line path must enter
+      // the bounds within a few seconds of travel (robust to speed tuning)
+      let inside = false;
+      for (let t = 0; t <= 8 && !inside; t += 0.25) {
+        const px = s.x + Math.cos(s.heading) * s.speed * t;
+        const py = s.y + Math.sin(s.heading) * s.speed * t;
+        inside = px >= 0 && px <= bounds.width && py >= 0 && py <= bounds.height;
+      }
+      expect(inside).toBe(true);
       expect(s.phase).toBe('swim');
       expect(s.speed).toBeGreaterThanOrEqual(config.fish.speedMin);
       expect(s.speed).toBeLessThanOrEqual(config.fish.speedMax);
@@ -55,12 +56,22 @@ describe('stepFish', () => {
   });
 
   it('wagPhase advances faster at higher speed', () => {
-    const slow = { ...createFishState(), phase: 'swim', timer: 5, speed: config.fish.speedMin, heading: 0, wagPhase: 0 };
-    const fast = { ...createFishState(), phase: 'swim', timer: 5, speed: config.fish.speedMax, heading: 0, wagPhase: 0 };
+    // burstTimer pinned high so neither fish retargets its speed mid-test
+    const slow = { ...createFishState(), phase: 'swim', timer: 5, burstTimer: 99, speed: config.fish.speedMin, speedTarget: config.fish.speedMin, heading: 0, wagPhase: 0 };
+    const fast = { ...createFishState(), phase: 'swim', timer: 5, burstTimer: 99, speed: config.fish.speedMax, speedTarget: config.fish.speedMax, heading: 0, wagPhase: 0 };
     slow.x = fast.x = 600; slow.y = fast.y = 400;
     stepFish(slow, 0.5, 0, bounds, config, mulberry32(6));
     stepFish(fast, 0.5, 0, bounds, config, mulberry32(6));
     expect(fast.wagPhase).toBeGreaterThan(slow.wagPhase);
+  });
+
+  it('darts: retargets speed when the burst timer expires and eases toward it', () => {
+    const s = { ...createFishState(), phase: 'swim', timer: 5, burstTimer: 0.01, speed: config.fish.speedMin, speedTarget: config.fish.speedMin, heading: 0, wagPhase: 0, x: 600, y: 400 };
+    stepFish(s, 0.1, 0, bounds, config, mulberry32(12));
+    expect(s.burstTimer).toBeGreaterThan(0); // rescheduled
+    expect(s.speedTarget).not.toBe(config.fish.speedMin); // retargeted
+    // speed moves toward the target but is rate-limited by accel
+    expect(Math.abs(s.speed - config.fish.speedMin)).toBeLessThanOrEqual(config.fish.accel * 0.1 + 1e-9);
   });
 
   it('does not end the visit near the entry edge before it has been on screen', () => {

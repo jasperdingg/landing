@@ -9,6 +9,8 @@ export function createFishState() {
     y: -9999,
     heading: 0,
     speed: 0,
+    speedTarget: 0,
+    burstTimer: 0,
     wagPhase: 0,
     turnBias: 0,
     wanderPhase: 0,
@@ -28,6 +30,8 @@ export function spawnFish(state, bounds, cfg, rand) {
   const iy = bounds.height * (0.25 + rand() * 0.5);
   state.heading = Math.atan2(iy - state.y, ix - state.x);
   state.speed = lerp(cfg.fish.speedMin, cfg.fish.speedMax, rand());
+  state.speedTarget = state.speed;
+  state.burstTimer = lerp(cfg.fish.burstIntervalMin, cfg.fish.burstIntervalMax, rand());
   state.turnBias = (rand() - 0.5) * 2 * cfg.fish.turnBiasMax;
   state.wanderPhase = rand() * TWO_PI;
   state.phase = 'swim';
@@ -79,6 +83,20 @@ export function stepFish(state, dtSec, timeSec, bounds, cfg, rand) {
     while (diff < -Math.PI) diff += TWO_PI;
     state.heading += Math.max(-1, Math.min(1, diff)) * cfg.fish.exitTurnRate * dtSec;
   }
+
+  // liveliness: occasional darts — retarget speed on a random cadence and
+  // ease toward it, so the fish surges and coasts instead of gliding flatly
+  state.burstTimer -= dtSec;
+  if (state.burstTimer <= 0) {
+    const dart = rand() < cfg.fish.burstChance;
+    state.speedTarget = dart
+      ? cfg.fish.speedMax * cfg.fish.burstFactor
+      : lerp(cfg.fish.speedMin, cfg.fish.speedMax, rand());
+    state.burstTimer = lerp(cfg.fish.burstIntervalMin, cfg.fish.burstIntervalMax, rand());
+  }
+  const dv = state.speedTarget - state.speed;
+  const maxStep = cfg.fish.accel * dtSec;
+  state.speed += Math.max(-maxStep, Math.min(maxStep, dv));
 
   state.x += Math.cos(state.heading) * state.speed * dtSec;
   state.y += Math.sin(state.heading) * state.speed * dtSec;

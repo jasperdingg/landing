@@ -1,15 +1,23 @@
 import { Assets, Container, Sprite } from 'pixi.js';
 
+const VARIANTS = ['goldfish', 'shubunkin'];
+
+// Loads every fish variant whose body+tail both exist. Returns a map of
+// variant -> { body, tail }, or null if none loaded (scene runs fishless).
 export async function loadFishTextures() {
   const base = import.meta.env.BASE_URL;
-  const [body, tail] = await Promise.all([
-    Assets.load(`${base}fish/goldfish-body.png`).catch(() => null),
-    Assets.load(`${base}fish/goldfish-tail.png`).catch(() => null),
-  ]);
-  return body && tail ? { body, tail } : null;
+  const out = {};
+  for (const v of VARIANTS) {
+    const [body, tail] = await Promise.all([
+      Assets.load(`${base}fish/${v}-body.png`).catch(() => null),
+      Assets.load(`${base}fish/${v}-tail.png`).catch(() => null),
+    ]);
+    if (body && tail) out[v] = { body, tail };
+  }
+  return Object.keys(out).length ? out : null;
 }
 
-export function createFish(textures, cfg) {
+export function createFish(textures, cfg, sizeScale = 1) {
   const container = new Container();
   const body = new Sprite(textures.body);
   body.anchor.set(0.5, 0.42);
@@ -17,7 +25,7 @@ export function createFish(textures, cfg) {
   tail.anchor.set(0.5, 0.06);
 
   const bodyLen = textures.body.height;
-  const scale = (cfg.fish.sizePx * 0.62) / bodyLen;
+  const scale = ((cfg.fish.sizePx * sizeScale) * 0.62) / bodyLen;
   body.scale.set(scale);
   tail.scale.set(scale);
   tail.y = bodyLen * scale * 0.5;
@@ -35,6 +43,8 @@ export function updateFish(fish, state, cfg) {
   fish.container.x = state.x;
   fish.container.y = state.y;
   fish.container.rotation = state.heading + Math.PI / 2;
-  fish.tail.rotation = Math.sin(state.wagPhase) * cfg.fish.wagAmp;
-  fish.body.rotation = Math.sin(state.wagPhase) * 0.07;
+  // tail action scales with how hard the fish is swimming
+  const effort = 0.55 + 0.65 * (state.speed / cfg.fish.speedMax);
+  fish.tail.rotation = Math.sin(state.wagPhase) * cfg.fish.wagAmp * effort;
+  fish.body.rotation = Math.sin(state.wagPhase) * 0.09 * effort;
 }

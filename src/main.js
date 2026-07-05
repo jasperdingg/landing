@@ -57,16 +57,22 @@ const shadows = createShadows(flowerSpecs, config);
 world.addChildAt(shadows.container, world.getChildIndex(flowerLayers[0]));
 
 const fishTextures = await loadFishTextures();
-let fish = null;
-let fishState = null;
-const fishRand = mulberry32(23);
-let lastFishRippleAt = 0;
+const fishes = [];
 if (fishTextures) {
-  fishState = createFishState();
-  fish = createFish(fishTextures, config);
-  world.addChildAt(fish.container, world.getChildIndex(reflections.container));
-  // dev observability: live fish state in the console (state object is mutated in place)
-  window.__pond = { fishState, fish };
+  const defs = [
+    { variant: 'goldfish', seed: 23, delay: 0.6, sizeScale: 1 },
+    { variant: 'shubunkin', seed: 57, delay: 4.5, sizeScale: 0.86 },
+  ];
+  for (const d of defs) {
+    if (!fishTextures[d.variant]) continue;
+    const state = createFishState();
+    state.timer = d.delay;
+    const sprites = createFish(fishTextures[d.variant], config, d.sizeScale);
+    world.addChildAt(sprites.container, world.getChildIndex(reflections.container));
+    fishes.push({ state, sprites, rand: mulberry32(d.seed), lastRippleAt: 0 });
+  }
+  // dev observability: live fish states in the console (mutated in place)
+  window.__pond = { fishes };
 }
 
 flowerLayers.forEach((layer, depth) => {
@@ -141,21 +147,34 @@ if (motionOn) {
     updateFlowerSprites(flowerSprites, flowerSpecs);
     updateReflections(reflections.sprites, flowerSprites, flowerSpecs, config);
     updateShadows(shadows.sprites, flowerSpecs, config);
-    if (fish) {
-      stepFish(fishState, dtSec, elapsed, bounds, config, fishRand);
-      updateFish(fish, fishState, config);
-      if (fishState.phase === 'swim') {
-        if (elapsed * 1000 - lastFishRippleAt >= config.fish.rippleIntervalMs
-            && fishState.x > 0 && fishState.x < bounds.width
-            && fishState.y > 0 && fishState.y < bounds.height) {
-          ripples.push(spawnRipple(fishState.x, fishState.y, config));
-          lastFishRippleAt = elapsed * 1000;
+    for (const f of fishes) {
+      stepFish(f.state, dtSec, elapsed, bounds, config, f.rand);
+      updateFish(f.sprites, f.state, config);
+      if (f.state.phase === 'swim') {
+        if (elapsed * 1000 - f.lastRippleAt >= config.fish.rippleIntervalMs
+            && f.state.x > 0 && f.state.x < bounds.width
+            && f.state.y > 0 && f.state.y < bounds.height) {
+          ripples.push(spawnRipple(f.state.x, f.state.y, config));
+          f.lastRippleAt = elapsed * 1000;
         }
         for (const spec of flowerSpecs) {
-          const f = repulsionForce(spec.x, spec.y, fishState.x, fishState.y, config.fish.repulseRadius, config.fish.repulseStrength);
-          spec.vx += f.x * dtSec;
-          spec.vy += f.y * dtSec;
+          const push = repulsionForce(spec.x, spec.y, f.state.x, f.state.y, config.fish.repulseRadius, config.fish.repulseStrength);
+          spec.vx += push.x * dtSec;
+          spec.vy += push.y * dtSec;
         }
+      }
+    }
+    // fish avoid each other: soft mutual separation while both are swimming
+    for (let i = 0; i < fishes.length; i++) {
+      for (let j = i + 1; j < fishes.length; j++) {
+        const a = fishes[i].state;
+        const b = fishes[j].state;
+        if (a.phase !== 'swim' || b.phase !== 'swim') continue;
+        const sep = repulsionForce(a.x, a.y, b.x, b.y, config.fish.separationRadius, config.fish.separationStrength);
+        a.x += sep.x * dtSec;
+        a.y += sep.y * dtSec;
+        b.x -= sep.x * dtSec;
+        b.y -= sep.y * dtSec;
       }
     }
     ripples = stepRipples(ripples, dtSec, config);
