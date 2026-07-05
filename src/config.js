@@ -3,7 +3,7 @@ export const config = {
     topColor: '#bfe6ff',
     midColor: '#4aa8e0',
     deepColor: '#1f6fb2',
-    sun: { x: 0.5, y: 0.26, radius: 0.55, color: '#ffffff', intensity: 0.9 },
+    sun: { x: 0.5, y: 0.24, radius: 0.5, color: '#ffffff', intensity: 0.72 },
   },
   caustics: { alpha: 0.18, scale: 1.6, speedX: 0.02, speedY: 0.015, blend: 'add' },
   flowers: {
