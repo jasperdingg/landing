@@ -1,12 +1,12 @@
 export const config = {
   water: {
-    // Bright, even sky-blue (looking up through clear water), like the reference.
-    topColor: '#cdecff',
-    midColor: '#69bdf0',
-    deepColor: '#3f92da',
-    sun: { x: 0.5, y: 0.32, radius: 0.62, color: '#ffffff', intensity: 0.3 },
+    // Solid light blue backdrop (flat — no gradient/glow).
+    topColor: '#7cc6f2',
+    midColor: '#7cc6f2',
+    deepColor: '#7cc6f2',
+    sun: { x: 0.5, y: 0.32, radius: 0.62, color: '#ffffff', intensity: 0 },
   },
-  caustics: { alpha: 0.18, scale: 1.6, speedX: 0.02, speedY: 0.015, blend: 'add' },
+  caustics: { alpha: 0.05, scale: 1.6, speedX: 0.02, speedY: 0.015, blend: 'add' },
   flowers: {
     baseCount: 46,
     minCount: 18,
@@ -36,9 +36,11 @@ export const config = {
     spawnIntervalMs: 45,
     maxRipples: 60,
   },
-  // Smooth soft flee field (quadratic falloff), lower range for a gentle push.
-  repulsion: { radius: 140, strength: 1600, springBack: 2.5 },
-  vignette: { alpha: 0.22, innerRadius: 0.5, outerRadius: 1.0 },
+  // Smooth soft flee field (quadratic falloff) for the gentle lean at range,
+  // plus a soft "core" that gradually ejects any flower the cursor sits on
+  // (coreRate = how fast it eases out, per second) so it can't be passed over.
+  repulsion: { radius: 150, strength: 1600, coreRadius: 58, coreRate: 13, springBack: 2.5 },
+  vignette: { alpha: 0, innerRadius: 0.5, outerRadius: 1.0 },
   motion: { forceReducedMotion: false },
 };
 

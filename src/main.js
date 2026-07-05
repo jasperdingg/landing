@@ -91,6 +91,27 @@ if (motionOn) {
       }
       stepFlowerSpec(spec, dtSec, elapsed, config);
     }
+    // Soft core: gradually ease any flower the cursor sits on out of the way
+    // (smooth, frame-independent — not a hard snap) so it can't be passed over.
+    if (pointer.active) {
+      const core = config.repulsion.coreRadius;
+      const f = Math.min(1, config.repulsion.coreRate * dtSec);
+      for (const spec of flowerSpecs) {
+        const dx = spec.x - pointer.x;
+        const dy = spec.y - pointer.y;
+        const d = Math.hypot(dx, dy);
+        const min = core + spec.radius;
+        if (d < min && d > 0.001) {
+          const push = (min - d) * f;
+          const nx = dx / d;
+          const ny = dy / d;
+          spec.x += nx * push;
+          spec.y += ny * push;
+          spec.vx += nx * push;
+          spec.vy += ny * push;
+        }
+      }
+    }
     resolveFlowerCollisions(flowerSpecs, config);
     updateFlowerSprites(flowerSprites, flowerSpecs);
     ripples = stepRipples(ripples, dtSec, config);
