@@ -17,6 +17,10 @@ describe('flowerCountForViewport', () => {
   it('scales up on large screens', () => {
     expect(flowerCountForViewport(2560, 1440, config)).toBeGreaterThan(config.flowers.baseCount);
   });
+
+  it('floors at minCount for a tiny viewport', () => {
+    expect(flowerCountForViewport(100, 100, config)).toBe(config.flowers.minCount);
+  });
 });
 
 describe('prefersReducedMotion', () => {

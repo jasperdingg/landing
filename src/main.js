@@ -77,24 +77,25 @@ attachPointer(app.canvas, {
   onLeave: () => { pointer.active = false; },
 });
 
-app.ticker.add((ticker) => {
-  const dtSec = ticker.deltaMS / 1000;
-  if (!motionOn) return;
-  stepCaustics(caustics, dtSec, config);
-  stepAmbientDisplacement(ambient, dtSec, config);
-  elapsed += dtSec;
-  for (const spec of flowerSpecs) {
-    if (pointer.active) {
-      const f = repulsionForce(spec.x, spec.y, pointer.x, pointer.y, config.repulsion.radius, config.repulsion.strength);
-      spec.vx += f.x * dtSec;
-      spec.vy += f.y * dtSec;
+if (motionOn) {
+  app.ticker.add((ticker) => {
+    const dtSec = ticker.deltaMS / 1000;
+    stepCaustics(caustics, dtSec, config);
+    stepAmbientDisplacement(ambient, dtSec, config);
+    elapsed += dtSec;
+    for (const spec of flowerSpecs) {
+      if (pointer.active) {
+        const f = repulsionForce(spec.x, spec.y, pointer.x, pointer.y, config.repulsion.radius, config.repulsion.strength);
+        spec.vx += f.x * dtSec;
+        spec.vy += f.y * dtSec;
+      }
+      stepFlowerSpec(spec, dtSec, elapsed, bounds, config);
     }
-    stepFlowerSpec(spec, dtSec, elapsed, bounds, config);
-  }
-  updateFlowerSprites(flowerSprites, flowerSpecs);
-  ripples = stepRipples(ripples, dtSec, config);
-  drawCursorDisplacement(cursorDisp, ripples, config);
-});
+    updateFlowerSprites(flowerSprites, flowerSpecs);
+    ripples = stepRipples(ripples, dtSec, config);
+    drawCursorDisplacement(cursorDisp, ripples, config);
+  });
+}
 
 let resizeTimer;
 window.addEventListener('resize', () => {

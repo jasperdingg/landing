@@ -2,7 +2,7 @@ import { Assets, Sprite, Graphics } from 'pixi.js';
 
 const PLACEHOLDER_PALETTE = ['#ff8fb1', '#ffd166', '#f7f7ff', '#c792ea', '#ff6b6b', '#fca5f1'];
 
-function createPlaceholderTextures(app, count, cfg) {
+function createPlaceholderTextures(app, count) {
   const textures = [];
   for (let i = 0; i < count; i++) {
     const g = new Graphics();
@@ -28,8 +28,12 @@ export async function loadFlowerTextures(app, cfg) {
   } catch {
     names = [];
   }
-  if (!names.length) return createPlaceholderTextures(app, 6, cfg);
-  return Promise.all(names.map((n) => Assets.load(`${base}flowers/${n}`)));
+  if (!names.length) return createPlaceholderTextures(app, 6);
+  const loaded = await Promise.all(
+    names.map((n) => Assets.load(`${base}flowers/${encodeURIComponent(n)}`).catch(() => null)),
+  );
+  const ok = loaded.filter(Boolean);
+  return ok.length ? ok : createPlaceholderTextures(app, 6);
 }
 
 export function renderFlowerField(specs, textures, layers, cfg) {

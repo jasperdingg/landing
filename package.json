@@ -1,11 +1,8 @@
 {
   "name": "landingpage",
   "version": "1.0.0",
-  "main": "index.js",
   "type": "module",
-  "directories": {
-    "doc": "docs"
-  },
+  "description": "Interactive underwater-flowers backdrop built with PixiJS v8 and Vite.",
   "scripts": {
     "gen": "node scripts/gen-manifest.js",
     "dev": "npm run gen && vite",
@@ -21,11 +18,6 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "bugs": {
-    "url": "https://github.com/jasperdingg/landing/issues"
-  },
-  "homepage": "https://github.com/jasperdingg/landing#readme",
-  "description": "",
   "dependencies": {
     "pixi.js": "^8.19.0"
   },

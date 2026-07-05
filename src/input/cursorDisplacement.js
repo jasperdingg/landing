@@ -20,10 +20,11 @@ export function createCursorDisplacement(app, cfg) {
   app.stage.addChild(sprite);
 
   const filter = new DisplacementFilter({ sprite, scale: cfg.ripples.cursorScale });
-  return { sprite, filter, canvas, ctx, texture, scaleDown };
+  return { sprite, filter, canvas, ctx, texture, scaleDown, _wasEmpty: false };
 }
 
 export function drawCursorDisplacement(sys, ripples, cfg) {
+  if (ripples.length === 0 && sys._wasEmpty) return;
   const { ctx, canvas, texture, scaleDown: s } = sys;
   ctx.fillStyle = 'rgb(128,128,128)';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -45,4 +46,5 @@ export function drawCursorDisplacement(sys, ripples, cfg) {
     ctx.fill();
   }
   texture.source.update();
+  sys._wasEmpty = ripples.length === 0;
 }
