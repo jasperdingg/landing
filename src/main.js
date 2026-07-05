@@ -28,15 +28,13 @@ document.getElementById('app').appendChild(app.canvas);
 const world = new Container();
 app.stage.addChild(world);
 
-const overlay = new Container();
-app.stage.addChild(overlay);
-
 const pond = createPondWater(app, config);
 world.addChild(pond.mesh);
 
 const particleCount = particleCountForViewport(app.screen.width, app.screen.height, config);
-const particleSpecs = createParticleSpecs(particleCount, { width: app.screen.width, height: app.screen.height }, mulberry32(11), config);
-const particles = createParticles(app, particleSpecs, config);
+const particleBounds = { width: app.screen.width, height: app.screen.height };
+const particleSpecs = createParticleSpecs(particleCount, particleBounds, mulberry32(11), config);
+const particles = createParticles(particleSpecs, config);
 world.addChild(particles.container);
 updateParticles(particles.sprites, particleSpecs);
 
@@ -53,7 +51,7 @@ updateFlowerSprites(flowerSprites, flowerSpecs);
 const reflections = createReflections(app, flowerSprites, flowerSpecs, config);
 world.addChildAt(reflections.container, world.getChildIndex(flowerLayers[0]));
 
-const shadows = createShadows(app, flowerSpecs, config);
+const shadows = createShadows(flowerSpecs, config);
 world.addChildAt(shadows.container, world.getChildIndex(flowerLayers[0]));
 
 flowerLayers.forEach((layer, depth) => {
@@ -91,7 +89,7 @@ if (motionOn) {
   app.ticker.add((ticker) => {
     const dtSec = ticker.deltaMS / 1000;
     pond.step(dtSec);
-    for (const p of particleSpecs) stepParticle(p, dtSec, elapsed, { width: app.screen.width, height: app.screen.height });
+    for (const p of particleSpecs) stepParticle(p, dtSec, elapsed, particleBounds);
     updateParticles(particles.sprites, particleSpecs);
     stepAmbientDisplacement(ambient, dtSec, config);
     elapsed += dtSec;

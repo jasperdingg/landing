@@ -1,6 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
 
-export function createParticles(app, specs, cfg) {
+export function createParticles(specs, cfg) {
   const container = new Container();
   const sprites = [];
   for (const spec of specs) {

@@ -14,7 +14,7 @@ function createShadowTexture() {
   return Texture.from(c);
 }
 
-export function createShadows(app, flowerSpecs, cfg) {
+export function createShadows(flowerSpecs, cfg) {
   const container = new Container();
   const texture = createShadowTexture();
   const sprites = [];
