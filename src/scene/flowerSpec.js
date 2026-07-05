@@ -1,52 +1,63 @@
 const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 export function createFlowerSpecs(count, bounds, rng, cfg) {
   const specs = [];
   const layers = cfg.flowers.depthLayers;
   for (let i = 0; i < count; i++) {
     const depth = i % layers;
-    const speed = lerp(cfg.flowers.drift.speedMin, cfg.flowers.drift.speedMax, rng());
-    const angle = rng() * Math.PI * 2;
-    const baseVx = Math.cos(angle) * speed;
-    const baseVy = Math.sin(angle) * speed;
     const scale = cfg.flowers.scaleByDepth[depth] * lerp(0.9, 1.1, rng());
+    const x = rng() * bounds.width;
+    const y = rng() * bounds.height;
     specs.push({
       textureIndex: Math.floor(rng() * 1000000),
       depth,
-      x: rng() * bounds.width,
-      y: rng() * bounds.height,
+      x,
+      y,
+      homeX: x,
+      homeY: y,
       scale,
       // collision radius derived from on-screen size (PNGs have transparent margins)
       radius: cfg.flowers.sizePx * scale * cfg.flowers.collisionRadiusFactor,
       rotation: rng() * Math.PI * 2,
       spin: lerp(cfg.flowers.spin.min, cfg.flowers.spin.max, rng()),
-      baseVx,
-      baseVy,
-      vx: baseVx,
-      vy: baseVy,
+      vx: 0,
+      vy: 0,
       bobAmp: lerp(cfg.flowers.bob.ampMin, cfg.flowers.bob.ampMax, rng()),
       bobFreq: lerp(cfg.flowers.bob.freqMin, cfg.flowers.bob.freqMax, rng()),
       bobPhase: rng() * Math.PI * 2,
       bobOffset: 0,
     });
   }
+  // Relax into non-overlapping rest positions, then pin those as each flower's
+  // home so it can settle back there after the cursor disturbs it.
+  for (let r = 0; r < 12; r++) {
+    resolveFlowerCollisions(specs, cfg);
+    for (const s of specs) {
+      s.x = clamp(s.x, s.radius, bounds.width - s.radius);
+      s.y = clamp(s.y, s.radius, bounds.height - s.radius);
+      s.vx = 0;
+      s.vy = 0;
+    }
+  }
+  for (const s of specs) {
+    s.homeX = s.x;
+    s.homeY = s.y;
+  }
   return specs;
 }
 
-export function stepFlowerSpec(spec, dtSec, timeSec, bounds, cfg) {
-  const k = Math.min(1, cfg.repulsion.springBack * dtSec);
-  spec.vx += (spec.baseVx - spec.vx) * k;
-  spec.vy += (spec.baseVy - spec.vy) * k;
+export function stepFlowerSpec(spec, dtSec, timeSec, cfg) {
+  // Damped spring pulling the flower back toward its home position.
+  const k = cfg.flowers.homeStiffness;
+  const damp = Math.min(1, cfg.flowers.homeDamping * dtSec);
+  spec.vx += (spec.homeX - spec.x) * k * dtSec;
+  spec.vy += (spec.homeY - spec.y) * k * dtSec;
+  spec.vx -= spec.vx * damp;
+  spec.vy -= spec.vy * damp;
 
   spec.x += spec.vx * dtSec;
   spec.y += spec.vy * dtSec;
-
-  const spanX = bounds.width + 2 * bounds.margin;
-  const spanY = bounds.height + 2 * bounds.margin;
-  if (spec.x < -bounds.margin) spec.x += spanX;
-  if (spec.x > bounds.width + bounds.margin) spec.x -= spanX;
-  if (spec.y < -bounds.margin) spec.y += spanY;
-  if (spec.y > bounds.height + bounds.margin) spec.y -= spanY;
 
   spec.rotation += spec.spin * dtSec;
   spec.bobOffset = spec.bobAmp * Math.sin(2 * Math.PI * spec.bobFreq * timeSec + spec.bobPhase);

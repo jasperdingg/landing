@@ -89,7 +89,7 @@ if (motionOn) {
         spec.vx += f.x * dtSec;
         spec.vy += f.y * dtSec;
       }
-      stepFlowerSpec(spec, dtSec, elapsed, bounds, config);
+      stepFlowerSpec(spec, dtSec, elapsed, config);
     }
     // Hard cursor bubble: no flower may enter clearRadius of the pointer.
     if (pointer.active) {
