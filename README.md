@@ -1,7 +1,8 @@
 # Jasper Ding — landing
 
-Interactive underwater-flowers backdrop. Full-screen sunlit water seen from
-below, blanketed in drifting flowers that part and ripple around the cursor.
+Interactive deep-pond landing backdrop. Flowers float on a dark twilight
+pond — GLSL water with depth, caustics and light rays, rippled reflections,
+contact shadows and drifting motes — parting smoothly around the cursor.
 Built with PixiJS v8 + Vite.
 
 ## Develop
