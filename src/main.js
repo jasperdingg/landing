@@ -9,6 +9,7 @@ import { createFlowerSpecs, stepFlowerSpec } from './scene/flowerSpec.js';
 import { loadFlowerTextures, renderFlowerField, updateFlowerSprites } from './scene/flowers.js';
 import { spawnRipple, stepRipples } from './input/ripples.js';
 import { attachPointer } from './input/pointer.js';
+import { repulsionForce } from './input/repulsion.js';
 import { createCursorDisplacement, drawCursorDisplacement } from './input/cursorDisplacement.js';
 
 const app = new Application();
@@ -69,7 +70,17 @@ app.ticker.add((ticker) => {
   stepCaustics(caustics, dtSec, config);
   stepAmbientDisplacement(ambient, dtSec, config);
   elapsed += dtSec;
-  for (const spec of flowerSpecs) stepFlowerSpec(spec, dtSec, elapsed, bounds, config);
+  for (const spec of flowerSpecs) {
+    if (pointer.active) {
+      const f = repulsionForce(
+        spec.x, spec.y, pointer.x, pointer.y,
+        config.repulsion.radius, config.repulsion.strength,
+      );
+      spec.vx += f.x * dtSec;
+      spec.vy += f.y * dtSec;
+    }
+    stepFlowerSpec(spec, dtSec, elapsed, bounds, config);
+  }
   updateFlowerSprites(flowerSprites, flowerSpecs);
   ripples = stepRipples(ripples, dtSec, config);
   drawCursorDisplacement(cursorDisp, ripples, config);
