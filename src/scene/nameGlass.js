@@ -44,7 +44,7 @@ export function createGlassName(text, displayFontPx) {
   const H = Math.ceil(fontPx * 1.6) + pad;
   const tx = pad;
   const ty = H / 2;
-  const t = Math.max(3, fontPx * 0.09); // bevel thickness
+  const t = Math.max(3, fontPx * 0.05); // bevel thickness (thin — clarity first)
 
   const mask = textMask(text, font, W, H, tx, ty);
 
@@ -60,27 +60,27 @@ export function createGlassName(text, displayFontPx) {
   // clearer than before: the live refracted underlay now provides the body,
   // the tint just gives the glass its cool cast
   const body = g.createLinearGradient(0, ty - fontPx * 0.6, 0, ty + fontPx * 0.6);
-  body.addColorStop(0, 'rgba(214, 244, 234, 0.26)');
-  body.addColorStop(0.55, 'rgba(148, 205, 194, 0.28)');
-  body.addColorStop(1, 'rgba(82, 142, 134, 0.38)');
+  body.addColorStop(0, 'rgba(214, 244, 234, 0.13)');
+  body.addColorStop(0.55, 'rgba(148, 205, 194, 0.14)');
+  body.addColorStop(1, 'rgba(82, 142, 134, 0.2)');
   g.fillStyle = body;
   g.fillRect(0, 0, W, H);
   g.globalCompositeOperation = 'source-over';
 
   // 2) dark bottom-inner shading (glass thickness gathering light)
   g.filter = `blur(${t * 0.7}px)`;
-  g.globalAlpha = 0.78;
+  g.globalAlpha = 0.42;
   g.drawImage(tint(band(mask, 0, -t), '#06291f'), 0, 0);
   // 3) broad soft top light entering the glass
-  g.globalAlpha = 0.4;
+  g.globalAlpha = 0.2;
   g.filter = `blur(${t * 1.6}px)`;
   g.drawImage(tint(band(mask, 0, t * 2.4), '#ffffff'), 0, 0);
   // 4) crisp top-inner bevel highlight
-  g.globalAlpha = 0.95;
+  g.globalAlpha = 0.7;
   g.filter = `blur(${Math.max(1, t * 0.35)}px)`;
   g.drawImage(tint(band(mask, 0, t), '#ffffff'), 0, 0);
   // 5) side accent (light also grazes the left of each stroke)
-  g.globalAlpha = 0.35;
+  g.globalAlpha = 0.18;
   g.filter = `blur(${t * 0.6}px)`;
   g.drawImage(tint(band(mask, t * 0.9, 0), '#ffffff'), 0, 0);
   g.filter = 'none';
@@ -183,7 +183,7 @@ export function createGlassName(text, displayFontPx) {
   env.scale.set(0.5);
   env.tileScale.set(2.4);
   env.blendMode = 'add';
-  env.alpha = 0.13;
+  env.alpha = 0.08;
   env.mask = makeMask(container);
   container.addChild(env);
 
@@ -198,8 +198,8 @@ export function createGlassName(text, displayFontPx) {
     const hy = ty - fontPx * (0.22 + (i % 3) * 0.06);
     const hr = fontPx * (0.1 + (i % 2) * 0.05);
     const hs = gl.createRadialGradient(hx, hy, 0, hx, hy, hr);
-    hs.addColorStop(0, 'rgba(255,255,255,0.95)');
-    hs.addColorStop(0.55, 'rgba(255,255,255,0.35)');
+    hs.addColorStop(0, 'rgba(255,255,255,0.72)');
+    hs.addColorStop(0.55, 'rgba(255,255,255,0.24)');
     hs.addColorStop(1, 'rgba(255,255,255,0)');
     gl.fillStyle = hs;
     gl.beginPath();

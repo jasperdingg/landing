@@ -89,7 +89,9 @@ if (linksReady) {
 
 // the glass name owns the upper-left open water: keep flora out of it
 const nameFontPx = Math.max(64, Math.min(130, app.screen.width * 0.066));
-const nameBox = { x: 0, y: 0, w: Math.min(app.screen.width * 0.5, nameFontPx * 7.6) + 130, h: nameFontPx * 2.3 };
+// generous clearing: keep open water under the glass so the pond (and any
+// koi crossing it) stays visible through the letters
+const nameBox = { x: 0, y: 0, w: Math.min(app.screen.width * 0.55, nameFontPx * 7.6) + 250, h: nameFontPx * 2.3 + 130 };
 if (linkLayout) {
   linkLayout.avoid = [...linkLayout.avoid, nameBox];
 } else {
@@ -407,17 +409,17 @@ if (motionOn) {
       glassName.glint.y += (dyn * glassName.height * 0.11 - glassName.glint.y) * ease;
       const dist = pointer.active ? Math.hypot(pointer.x - ncx, pointer.y - ncy) : 9999;
       const glow = dist < 420 ? 1 - dist / 420 : 0;
-      const lightTarget = Math.min(1, 0.55 + glow * 0.25 + caustic * 1.5 + rippleFlare);
+      const lightTarget = Math.min(0.85, 0.34 + glow * 0.22 + caustic * 1.1 + rippleFlare);
       glassName.glint.alpha += (lightTarget - glassName.glint.alpha) * Math.min(1, 7 * dtSec);
       glassName.container.rotation += (dxn * 0.012 - glassName.container.rotation) * ease;
 
       // environment reflections slide across the glass (drift + cursor parallax)
       glassName.env.tilePosition.x = -elapsed * 7 - dxn * 42;
       glassName.env.tilePosition.y = -elapsed * 4 - dyn * 30;
-      glassName.env.alpha += (0.1 + caustic * 0.5 + glow * 0.1 - glassName.env.alpha) * ease;
+      glassName.env.alpha += (0.06 + caustic * 0.35 + glow * 0.08 - glassName.env.alpha) * ease;
 
       // bevel edges twinkle as the water's light crosses them
-      const edgeTarget = Math.min(1, 0.4 + caustic * 2.4 + rippleFlare * 1.6 + glow * 0.2);
+      const edgeTarget = Math.min(0.8, 0.28 + caustic * 1.8 + rippleFlare * 1.3 + glow * 0.18);
       glassName.edge.alpha += (edgeTarget - glassName.edge.alpha) * Math.min(1, 9 * dtSec);
 
       // every so often a streak of light glances across the whole word
