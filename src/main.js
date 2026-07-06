@@ -29,6 +29,8 @@ await app.init({
   antialias: true,
   resolution: Math.min(window.devicePixelRatio || 1, 2),
   autoDensity: true,
+  // required for the liquid-glass backdrop refraction (BackdropBlurFilter)
+  useBackBuffer: true,
 });
 document.getElementById('app').appendChild(app.canvas);
 
@@ -158,14 +160,19 @@ if (fishTextures) {
   window.__pond = { fishes };
 }
 
-// the liquid-glass name floats on the water itself — inside `world`, so the
-// wobble and every cursor ripple pass through the letters
+// the liquid-glass plate floats on the water itself — inside `world`, so the
+// wobble and every cursor ripple bend the glass; the pond frosts through it
 await document.fonts.ready;
 const glassName = createGlassName('Jasper Ding', nameFontPx);
-const glassNameBaseY = 22;
-glassName.x = 38;
-glassName.y = glassNameBaseY;
-world.addChild(glassName);
+const glassNameBaseY = 26;
+glassName.container.x = 38;
+glassName.container.y = glassNameBaseY;
+glassName.container.pivot.set(0, 0);
+let glassHovered = false;
+glassName.container.eventMode = 'static';
+glassName.container.on('pointerover', () => { glassHovered = true; });
+glassName.container.on('pointerout', () => { glassHovered = false; });
+world.addChild(glassName.container);
 
 flowerLayers.forEach((layer, depth) => {
   const b = config.flowers.blurByDepth[depth];
@@ -329,7 +336,14 @@ if (motionOn) {
         b.y -= sep.y * dtSec;
       }
     }
-    glassName.y = glassNameBaseY + Math.sin(elapsed * 0.7) * 3;
+    // liquid glass: slow float, sweeping specular, gentle lift on hover
+    glassName.container.y = glassNameBaseY + Math.sin(elapsed * 0.7) * 3;
+    const sweepSpan = glassName.width + glassName.streak.width;
+    glassName.streak.x = -glassName.streak.width + ((elapsed * 55) % (sweepSpan * 1.8));
+    const glassTargetScale = glassHovered ? 1.02 : 1;
+    const gs = glassName.container.scale.x + (glassTargetScale - glassName.container.scale.x) * Math.min(1, 8 * dtSec);
+    glassName.container.scale.set(gs);
+    glassName.streak.alpha += ((glassHovered ? 0.85 : 0.55) - glassName.streak.alpha) * Math.min(1, 6 * dtSec);
     for (const o of linkObjs) {
       positionLinkLabel(o);
       o.label.alpha += ((o.hovered ? 1 : 0) - o.label.alpha) * Math.min(1, 9 * dtSec);
