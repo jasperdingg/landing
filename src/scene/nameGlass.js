@@ -1,4 +1,5 @@
-import { Container, Sprite, Texture } from 'pixi.js';
+import { Container, Sprite, Texture, TilingSprite } from 'pixi.js';
+import { createCloudNoiseTexture } from './noise.js';
 
 // The name as 3D glass type: bulbous rounded letters rendered with a real
 // bevel pipeline — translucent tinted interior, bright top-inner bevel,
@@ -108,9 +109,31 @@ export function createGlassName(text, displayFontPx) {
   const sprite = new Sprite(Texture.from(c));
   sprite.scale.set(0.5); // 2x supersample → display size
 
-  // living light: hotspots + a soft streak on their own layer, masked by the
-  // letterforms at runtime, so the shine can MOVE across the glass in
-  // response to the cursor (Apple-glass tilt behaviour)
+  const maskTexture = Texture.from(mask);
+  const makeMask = (container) => {
+    const m = new Sprite(maskTexture);
+    m.scale.set(0.5);
+    container.addChild(m);
+    return m;
+  };
+  const container = new Container();
+  container.addChild(sprite);
+
+  // 1) environment reflections: soft cloudy light sliding across the glass
+  // (an env-map, the way real glass mirrors its surroundings)
+  const env = new TilingSprite({
+    texture: createCloudNoiseTexture(256),
+    width: W,
+    height: H,
+  });
+  env.scale.set(0.5);
+  env.tileScale.set(2.4);
+  env.blendMode = 'add';
+  env.alpha = 0.13;
+  env.mask = makeMask(container);
+  container.addChild(env);
+
+  // 2) hotspots that track the light source (cursor / caustics)
   const glintCanvas = document.createElement('canvas');
   glintCanvas.width = W;
   glintCanvas.height = H;
@@ -129,27 +152,52 @@ export function createGlassName(text, displayFontPx) {
     gl.ellipse(hx, hy, hr * 1.5, hr, -0.35, 0, Math.PI * 2);
     gl.fill();
   }
-  // soft diagonal light band across the whole word
-  const bandG = gl.createLinearGradient(0, 0, W * 0.45, H * 1.1);
-  bandG.addColorStop(0, 'rgba(255,255,255,0)');
-  bandG.addColorStop(0.46, 'rgba(255,255,255,0)');
-  bandG.addColorStop(0.53, 'rgba(255,255,255,0.28)');
-  bandG.addColorStop(0.6, 'rgba(255,255,255,0)');
-  bandG.addColorStop(1, 'rgba(255,255,255,0)');
-  gl.fillStyle = bandG;
-  gl.fillRect(0, 0, W, H);
-
   const glint = new Sprite(Texture.from(glintCanvas));
   glint.scale.set(0.5);
-  const glintMask = new Sprite(Texture.from(mask));
-  glintMask.scale.set(0.5);
-  glint.mask = glintMask;
-
-  const container = new Container();
-  container.addChild(sprite);
-  container.addChild(glintMask);
+  glint.mask = makeMask(container);
   container.addChild(glint);
-  return { container, glint, width: W / 2, height: H / 2 };
+
+  // 3) the bevel edges, on their own layer so they can TWINKLE as water
+  // light crosses them (edges catch light first on real glass)
+  const edgeCanvas = document.createElement('canvas');
+  edgeCanvas.width = W;
+  edgeCanvas.height = H;
+  {
+    const ec = edgeCanvas.getContext('2d');
+    ec.filter = `blur(${Math.max(1, t * 0.3)}px)`;
+    ec.drawImage(tint(band(mask, 0, t * 1.15), '#ffffff'), 0, 0);
+    ec.globalAlpha = 0.6;
+    ec.drawImage(tint(band(mask, t * 0.8, 0), '#ffffff'), 0, 0);
+  }
+  const edge = new Sprite(Texture.from(edgeCanvas));
+  edge.scale.set(0.5);
+  edge.alpha = 0.5;
+  edge.mask = makeMask(container);
+  container.addChild(edge);
+
+  // 4) a bright slanted streak that periodically sweeps the whole word
+  const sweepCanvas = document.createElement('canvas');
+  sweepCanvas.width = Math.ceil(W * 0.2);
+  sweepCanvas.height = H;
+  {
+    const sc = sweepCanvas.getContext('2d');
+    const sg = sc.createLinearGradient(0, 0, sweepCanvas.width, 0);
+    sg.addColorStop(0, 'rgba(255,255,255,0)');
+    sg.addColorStop(0.45, 'rgba(255,255,255,0.5)');
+    sg.addColorStop(0.5, 'rgba(255,255,255,0.75)');
+    sg.addColorStop(0.55, 'rgba(255,255,255,0.5)');
+    sg.addColorStop(1, 'rgba(255,255,255,0)');
+    sc.fillStyle = sg;
+    sc.setTransform(1, 0, -0.42, 1, sweepCanvas.width * 0.21, 0);
+    sc.fillRect(-sweepCanvas.width, 0, sweepCanvas.width * 3, H);
+  }
+  const sweep = new Sprite(Texture.from(sweepCanvas));
+  sweep.scale.set(0.5);
+  sweep.alpha = 0;
+  sweep.mask = makeMask(container);
+  container.addChild(sweep);
+
+  return { container, glint, env, edge, sweep, width: W / 2, height: H / 2 };
 }
 
 // paint a mask-shaped canvas in a solid colour

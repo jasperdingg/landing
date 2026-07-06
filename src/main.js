@@ -375,6 +375,27 @@ if (motionOn) {
       const lightTarget = Math.min(1, 0.55 + glow * 0.25 + caustic * 1.5 + rippleFlare);
       glassName.glint.alpha += (lightTarget - glassName.glint.alpha) * Math.min(1, 7 * dtSec);
       glassName.container.rotation += (dxn * 0.012 - glassName.container.rotation) * ease;
+
+      // environment reflections slide across the glass (drift + cursor parallax)
+      glassName.env.tilePosition.x = -elapsed * 7 - dxn * 42;
+      glassName.env.tilePosition.y = -elapsed * 4 - dyn * 30;
+      glassName.env.alpha += (0.1 + caustic * 0.5 + glow * 0.1 - glassName.env.alpha) * ease;
+
+      // bevel edges twinkle as the water's light crosses them
+      const edgeTarget = Math.min(1, 0.4 + caustic * 2.4 + rippleFlare * 1.6 + glow * 0.2);
+      glassName.edge.alpha += (edgeTarget - glassName.edge.alpha) * Math.min(1, 9 * dtSec);
+
+      // every so often a streak of light glances across the whole word
+      const sweepPeriod = 7.5;
+      const ph = elapsed % sweepPeriod;
+      if (ph < 1.5) {
+        const p = ph / 1.5;
+        const eased = p * p * (3 - 2 * p);
+        glassName.sweep.x = -glassName.sweep.width + eased * (glassName.width + glassName.sweep.width * 2);
+        glassName.sweep.alpha = Math.sin(p * Math.PI) * 0.8;
+      } else {
+        glassName.sweep.alpha = 0;
+      }
     }
     for (const o of linkObjs) {
       positionLinkLabel(o);
