@@ -265,13 +265,12 @@ function drawRimPad(seed, pal) {
     ctx.closePath();
   };
 
-  // base: centre light, blushing toward the rim colour
+  // base: centre light, deepening toward the dark rim
   padPath();
   const g = ctx.createRadialGradient(C, C, R * 0.05, C, C, R);
   g.addColorStop(0, hsl(pal.hue, pal.sat, pal.light + 0.13));
-  g.addColorStop(0.74, hsl(pal.hue, pal.sat + 0.05, pal.light));
-  g.addColorStop(0.92, hsl(pal.blushHue, pal.sat + 0.08, pal.light));
-  g.addColorStop(1, hsl(pal.blushHue, pal.sat + 0.1, pal.light - 0.07));
+  g.addColorStop(0.8, hsl(pal.hue, pal.sat + 0.05, pal.light));
+  g.addColorStop(1, hsl(pal.rimHue, pal.sat + 0.06, pal.light - 0.05));
   ctx.fillStyle = g;
   ctx.fill();
 
@@ -284,7 +283,7 @@ function drawRimPad(seed, pal) {
   ctx.strokeStyle = hsl(pal.hue - 8, pal.sat + 0.05, pal.light + 0.24);
   for (let i = 0; i < veins; i++) {
     const a = notchAngle + notchHalf + ((i + 0.5) / veins) * (Math.PI * 2 - 2 * notchHalf);
-    const endR = padRadius(a) * 0.84; // veins stop at the rim seat
+    const endR = padRadius(a) * 0.9; // veins stop at the rim seat
     for (const off of [-0.008, 0.008]) {
       ctx.globalAlpha = lerp(0.2, 0.34, rng());
       ctx.lineWidth = 1.4;
@@ -317,18 +316,18 @@ function drawRimPad(seed, pal) {
     ctx.fill();
   }
 
-  // the upturned lip: inner seat shadow at 0.84R, bright rim band to the edge
-  const seat = ctx.createRadialGradient(C, C, R * 0.78, C, C, R * 0.88);
+  // the upturned lip: thin seat shadow, then a slim dark-green band to the edge
+  const seat = ctx.createRadialGradient(C, C, R * 0.87, C, C, R * 0.93);
   seat.addColorStop(0, 'rgba(0,0,0,0)');
-  seat.addColorStop(0.85, 'rgba(2, 22, 14, 0.4)');
+  seat.addColorStop(0.85, 'rgba(2, 22, 14, 0.35)');
   seat.addColorStop(1, 'rgba(2, 22, 14, 0.12)');
   ctx.fillStyle = seat;
   ctx.fillRect(0, 0, SIZE, SIZE);
-  const lip = ctx.createRadialGradient(C, C, R * 0.86, C, C, R);
-  lip.addColorStop(0, hsl(pal.blushHue, pal.sat + 0.06, pal.light + 0.16, 0)); // inner circle stays clear
-  lip.addColorStop(0.18, hsl(pal.blushHue, pal.sat + 0.06, pal.light + 0.16, 0.6));
-  lip.addColorStop(0.6, hsl(pal.blushHue, pal.sat + 0.02, pal.light + 0.08, 0.35));
-  lip.addColorStop(1, hsl(pal.blushHue, pal.sat + 0.08, pal.light - 0.06, 0.5));
+  const lip = ctx.createRadialGradient(C, C, R * 0.93, C, C, R);
+  lip.addColorStop(0, hsl(pal.rimHue, pal.sat + 0.08, pal.light - 0.1, 0)); // inner circle stays clear
+  lip.addColorStop(0.22, hsl(pal.rimHue, pal.sat + 0.08, pal.light + 0.08, 0.45)); // light catches the top of the lip
+  lip.addColorStop(0.55, hsl(pal.rimHue, pal.sat + 0.08, pal.light - 0.1, 0.55));
+  lip.addColorStop(1, hsl(pal.rimHue, pal.sat + 0.1, pal.light - 0.16, 0.7));
   ctx.fillStyle = lip;
   ctx.fillRect(0, 0, SIZE, SIZE);
 
@@ -342,7 +341,7 @@ function drawRimPad(seed, pal) {
 
   // crisp edge
   padPath();
-  ctx.strokeStyle = hsl(pal.blushHue + 4, pal.sat + 0.1, pal.light - 0.14);
+  ctx.strokeStyle = hsl(pal.rimHue, pal.sat + 0.1, pal.light - 0.18);
   ctx.globalAlpha = 0.55;
   ctx.lineWidth = 2.2;
   ctx.stroke();
@@ -605,9 +604,10 @@ for (let i = 0; i < 7; i++) {
 }
 
 // Three rimmed-pad variants — green-bronze, red-blushed, purple-tinged teal.
-save(drawRimPad(2101, { hue: 128, sat: 0.34, light: 0.3, blushHue: 68 }), 'rimpad-bronze.png');
-save(drawRimPad(2102, { hue: 138, sat: 0.32, light: 0.29, blushHue: 10 }), 'rimpad-red.png');
-save(drawRimPad(2103, { hue: 166, sat: 0.3, light: 0.28, blushHue: 305 }), 'rimpad-plum.png');
+// centres vary subtly in hue; every rim stays a natural dark green
+save(drawRimPad(2101, { hue: 128, sat: 0.34, light: 0.3, rimHue: 142 }), 'rimpad-moss.png');
+save(drawRimPad(2102, { hue: 138, sat: 0.32, light: 0.29, rimHue: 150 }), 'rimpad-fern.png');
+save(drawRimPad(2103, { hue: 166, sat: 0.3, light: 0.28, rimHue: 160 }), 'rimpad-teal.png');
 
 // Three water lilies — cream-white, dusk-pink, pale golden lotus.
 save(
