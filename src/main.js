@@ -51,7 +51,13 @@ const flowerLayers = [new Container(), new Container(), new Container()];
 for (const layer of flowerLayers) world.addChild(layer);
 
 const bounds = { width: app.screen.width, height: app.screen.height, margin: 120 };
-const { textures } = await loadFlowerTextures(app, config);
+const { textures, names } = await loadFlowerTextures(app, config);
+// weighted texture pool: lily pads stay the clear majority of the field
+const floraPool = [];
+names.forEach((n, i) => {
+  const weight = /lilypad/.test(n) ? 3 : 1;
+  for (let j = 0; j < weight; j++) floraPool.push(i);
+});
 
 // Clickable link pads: engraved lily pads anchored in the lower-right,
 // living in the same physics as everything else.
@@ -122,12 +128,11 @@ if (linksReady) {
     flowerSpecs[i].spin = 0;
     flowerSpecs[i].rotation = (i - 1) * 0.12;
   }
-  // ambient flora must never roll a link texture: remap their random
-  // indices into the flora-only range (the link textures sit at the end)
-  const floraTextureCount = textures.length - LINKS.length;
-  for (let i = LINKS.length; i < flowerSpecs.length; i++) {
-    flowerSpecs[i].textureIndex %= floraTextureCount;
-  }
+}
+// ambient flora draws from the weighted pool (pad-heavy, flora indices only —
+// so it can also never roll a link texture)
+for (let i = linksReady ? LINKS.length : 0; i < flowerSpecs.length; i++) {
+  flowerSpecs[i].textureIndex = floraPool[flowerSpecs[i].textureIndex % floraPool.length];
 }
 const flowerSprites = renderFlowerField(flowerSpecs, textures, flowerLayers, config);
 updateFlowerSprites(flowerSprites, flowerSpecs);

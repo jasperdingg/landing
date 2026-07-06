@@ -335,6 +335,224 @@ function drawWaterLily(rng, colors, scale = 0.78) {
   return canvas;
 }
 
+// ---------------------------------------------------------------- lotus leaves
+// Round (no notch), concentric water rings, dimpled centre, upturned rim.
+function drawLotusLeaf(rng) {
+  const canvas = createCanvas(SIZE, SIZE);
+  const ctx = canvas.getContext('2d');
+  const R = SIZE * lerp(0.44, 0.47, rng());
+  const hue = lerp(105, 150, rng());
+  const sat = lerp(0.3, 0.42, rng());
+  const light = lerp(0.27, 0.35, rng());
+  const squash = lerp(0.93, 1.0, rng());
+  const p1 = rng() * Math.PI * 2;
+  const wobAmp = lerp(0.012, 0.026, rng());
+
+  const leafR = (a) => R * (1 + wobAmp * Math.sin(a * 7 + p1)) * (1 + 0.5 * (squash - 1) * (1 + Math.cos(2 * a)));
+  const leafPath = () => {
+    ctx.beginPath();
+    for (let i = 0; i <= 140; i++) {
+      const a = (i / 140) * Math.PI * 2;
+      const r = leafR(a);
+      if (i === 0) ctx.moveTo(C + r, C);
+      else ctx.lineTo(C + Math.cos(a) * r, C + Math.sin(a) * r);
+    }
+    ctx.closePath();
+  };
+
+  leafPath();
+  const g = ctx.createRadialGradient(C, C, R * 0.04, C, C, R);
+  g.addColorStop(0, hsl(hue - 6, sat, light - 0.06));
+  g.addColorStop(0.25, hsl(hue, sat, light + 0.1));
+  g.addColorStop(0.8, hsl(hue + 4, sat + 0.04, light));
+  g.addColorStop(1, hsl(hue + 8, sat + 0.08, light - 0.09));
+  ctx.fillStyle = g;
+  ctx.fill();
+
+  ctx.save();
+  leafPath();
+  ctx.clip();
+
+  // full-circle radial veins from the centre
+  ctx.strokeStyle = hsl(hue - 8, sat + 0.05, light + 0.26);
+  const veins = Math.round(lerp(22, 30, rng()));
+  for (let i = 0; i < veins; i++) {
+    const a = (i / veins) * Math.PI * 2 + (rng() - 0.5) * 0.06;
+    ctx.globalAlpha = lerp(0.1, 0.22, rng());
+    ctx.lineWidth = lerp(1, 2, rng());
+    ctx.beginPath();
+    ctx.moveTo(C, C);
+    ctx.quadraticCurveTo(
+      C + Math.cos(a + 0.06) * R * 0.5,
+      C + Math.sin(a + 0.06) * R * 0.5,
+      C + Math.cos(a) * leafR(a) * 0.97,
+      C + Math.sin(a) * leafR(a) * 0.97,
+    );
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+
+  // concentric water rings
+  for (const rr of [0.35, 0.58, 0.78]) {
+    ctx.strokeStyle = hsl(hue - 4, sat, light + 0.18, lerp(0.08, 0.16, rng()));
+    ctx.lineWidth = lerp(1.5, 3, rng());
+    ctx.beginPath();
+    ctx.arc(C, C, R * rr * lerp(0.96, 1.04, rng()), 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // dimpled centre + stem point
+  const dimple = ctx.createRadialGradient(C, C, 0, C, C, R * 0.16);
+  dimple.addColorStop(0, 'rgba(4, 24, 15, 0.55)');
+  dimple.addColorStop(1, 'rgba(4, 24, 15, 0)');
+  ctx.fillStyle = dimple;
+  ctx.beginPath();
+  ctx.arc(C, C, R * 0.16, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = hsl(hue - 10, sat + 0.1, light + 0.3, 0.8);
+  ctx.beginPath();
+  ctx.arc(C, C, R * 0.025, 0, Math.PI * 2);
+  ctx.fill();
+
+  // upturned rim: bright inner ring right before a dark outer band
+  const rimIn = ctx.createRadialGradient(C, C, R * 0.86, C, C, R * 0.95);
+  rimIn.addColorStop(0, 'rgba(255,255,255,0)');
+  rimIn.addColorStop(0.85, hsl(hue - 10, sat, light + 0.24, 0.35));
+  rimIn.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = rimIn;
+  ctx.fillRect(0, 0, SIZE, SIZE);
+  const rimOut = ctx.createRadialGradient(C, C, R * 0.9, C, C, R);
+  rimOut.addColorStop(0, 'rgba(0,0,0,0)');
+  rimOut.addColorStop(1, 'rgba(0, 12, 7, 0.42)');
+  ctx.fillStyle = rimOut;
+  ctx.fillRect(0, 0, SIZE, SIZE);
+
+  // sheen
+  const sheen = ctx.createRadialGradient(C - R * 0.45, C - R * 0.5, 0, C - R * 0.45, C - R * 0.5, R * 1.1);
+  sheen.addColorStop(0, 'rgba(255,255,255,0.09)');
+  sheen.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(0, 0, SIZE, SIZE);
+  ctx.restore();
+
+  leafPath();
+  ctx.strokeStyle = hsl(hue + 8, sat + 0.08, light - 0.14);
+  ctx.globalAlpha = 0.5;
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  return canvas;
+}
+
+// ------------------------------------------------------------- water lettuce
+// A rosette of ridged spoon-shaped leaves (Pistia), pale velvety green.
+function drawWaterLettuce(rng) {
+  const canvas = createCanvas(SIZE, SIZE);
+  const ctx = canvas.getContext('2d');
+  const hue = lerp(95, 120, rng());
+  const L = C * 0.82;
+
+  const leaf = (len, wid, base, tip, ridgeCol) => {
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(wid * 0.5, -len * 0.25, wid, -len * 0.7, wid * 0.55, -len * 0.94);
+    ctx.quadraticCurveTo(0, -len * 1.04, -wid * 0.55, -len * 0.94);
+    ctx.bezierCurveTo(-wid, -len * 0.7, -wid * 0.5, -len * 0.25, 0, 0);
+    ctx.closePath();
+    const g = ctx.createLinearGradient(0, 0, 0, -len);
+    g.addColorStop(0, base);
+    g.addColorStop(1, tip);
+    ctx.fillStyle = g;
+    ctx.fill();
+    // lengthwise ridges — the velvety pleats
+    ctx.strokeStyle = ridgeCol;
+    for (const s of [-0.6, -0.3, 0, 0.3, 0.6]) {
+      ctx.globalAlpha = 0.3;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(0, -len * 0.06);
+      ctx.quadraticCurveTo(wid * s * 0.85, -len * 0.55, wid * s * 0.5, -len * 0.92);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  };
+
+  const ring = (count, off, len, wid, lightBoost) => {
+    for (let i = 0; i < count; i++) {
+      ctx.save();
+      ctx.translate(C, C);
+      ctx.rotate(off + (i / count) * Math.PI * 2 + (rng() - 0.5) * 0.1);
+      leaf(
+        len * lerp(0.9, 1.1, rng()),
+        wid * lerp(0.9, 1.1, rng()),
+        hsl(hue, 0.32, 0.3 + lightBoost),
+        hsl(hue - 8, 0.38, 0.46 + lightBoost),
+        hsl(hue - 12, 0.3, 0.6),
+      );
+      ctx.restore();
+    }
+  };
+
+  ring(9, rng() * Math.PI, L, L * 0.34, 0);
+  const shade = ctx.createRadialGradient(C, C, 0, C, C, L * 0.55);
+  shade.addColorStop(0, 'rgba(8, 25, 14, 0.4)');
+  shade.addColorStop(1, 'rgba(8, 25, 14, 0)');
+  ctx.fillStyle = shade;
+  ctx.beginPath();
+  ctx.arc(C, C, L * 0.55, 0, Math.PI * 2);
+  ctx.fill();
+  ring(7, rng() * Math.PI, L * 0.62, L * 0.26, 0.05);
+  const core = ctx.createRadialGradient(C, C, 0, C, C, L * 0.14);
+  core.addColorStop(0, hsl(hue - 5, 0.4, 0.55));
+  core.addColorStop(1, hsl(hue, 0.35, 0.32, 0));
+  ctx.fillStyle = core;
+  ctx.beginPath();
+  ctx.arc(C, C, L * 0.14, 0, Math.PI * 2);
+  ctx.fill();
+  return canvas;
+}
+
+// ----------------------------------------------------------------- duckweed
+// A loose clump of tiny oval leaflets speckling the surface.
+function drawDuckweed(rng) {
+  const canvas = createCanvas(SIZE, SIZE);
+  const ctx = canvas.getContext('2d');
+  const spread = C * 0.62;
+  const leaflets = Math.round(lerp(11, 16, rng()));
+  for (let i = 0; i < leaflets; i++) {
+    const a = i * 2.399963 + rng() * 0.8;
+    const rr = spread * Math.sqrt(rng());
+    const x = C + Math.cos(a) * rr;
+    const y = C + Math.sin(a) * rr;
+    const r = lerp(16, 30, rng());
+    const rot = rng() * Math.PI;
+    const hue = lerp(100, 130, rng());
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    // each leaflet: 2-3 joined ovals
+    const lobes = rng() < 0.5 ? 2 : 3;
+    for (let l = 0; l < lobes; l++) {
+      const lx = (l - (lobes - 1) / 2) * r * 0.9;
+      const g = ctx.createRadialGradient(lx - r * 0.25, -r * 0.25, 0, lx, 0, r);
+      g.addColorStop(0, hsl(hue - 8, 0.42, 0.46));
+      g.addColorStop(0.75, hsl(hue, 0.4, 0.33));
+      g.addColorStop(1, hsl(hue + 6, 0.42, 0.24));
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(lx, 0, r * 0.62, r * 0.48, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // tiny sheen dot
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.beginPath();
+      ctx.ellipse(lx - r * 0.18, -r * 0.14, r * 0.14, r * 0.09, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  return canvas;
+}
+
 // ---------------------------------------------------------------- fern sprigs
 
 function drawFern(rng) {
@@ -520,6 +738,21 @@ save(
 // Three unique floating fern sprigs.
 for (let i = 0; i < 3; i++) {
   save(drawFern(mulberry32(7100 + i * 131)), `fern-${i + 1}.png`);
+}
+
+// Two round lotus leaves (ringed, dimpled, upturned rims).
+for (let i = 0; i < 2; i++) {
+  save(drawLotusLeaf(mulberry32(9300 + i * 173)), `lotus-${i + 1}.png`);
+}
+
+// Two water-lettuce rosettes.
+for (let i = 0; i < 2; i++) {
+  save(drawWaterLettuce(mulberry32(9500 + i * 197)), `lettuce-${i + 1}.png`);
+}
+
+// Two duckweed clumps.
+for (let i = 0; i < 2; i++) {
+  save(drawDuckweed(mulberry32(9700 + i * 211)), `duckweed-${i + 1}.png`);
 }
 
 // Two unique water-hyacinth blossom clusters (lavender accent).
