@@ -35,7 +35,7 @@ function band(mask, dx, dy) {
 export function createGlassName(text, displayFontPx) {
   // render at 2x and scale the sprite down: crisp bevels, smooth curves
   const fontPx = displayFontPx * 2;
-  const font = `400 ${fontPx}px 'Pacifico', 'Segoe Script', cursive`;
+  const font = `italic 700 ${fontPx}px 'Cormorant Garamond', Georgia, serif`;
   const measure = document.createElement('canvas').getContext('2d');
   measure.font = font;
   const textW = Math.ceil(measure.measureText(text).width);
