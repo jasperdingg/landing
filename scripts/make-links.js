@@ -83,9 +83,10 @@ function drawLinkPad(seed, drawMark) {
   }
   ctx.globalAlpha = 1;
 
-  // engraved mark: dark press + light face = carved into the leaf
+  // engraved mark: dark press + light face = carved into the leaf.
+  // Spans nearly the whole pad; slight down-left bias dodges the notch.
   ctx.save();
-  ctx.translate(C - R * 0.14, C + R * 0.16);
+  ctx.translate(C - R * 0.06, C + R * 0.1);
   ctx.globalAlpha = 0.5;
   ctx.fillStyle = 'rgba(4, 26, 15, 1)';
   ctx.save();
@@ -126,34 +127,34 @@ function drawLinkPad(seed, drawMark) {
 // --- marks (drawn centred at origin) ---
 
 function markEmail(ctx) {
-  ctx.font = '700 240px Georgia, serif';
+  ctx.font = '700 430px Georgia, serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('@', 0, 12);
+  ctx.fillText('@', 0, 24);
 }
 
 function markLinkedIn(ctx) {
-  ctx.font = '800 210px Arial, Helvetica, sans-serif';
+  ctx.font = '800 380px Arial, Helvetica, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('in', 0, 10);
+  ctx.fillText('in', 0, 20);
 }
 
 function markGitHub(ctx) {
   // simplified octocat-head silhouette: round head + two pointed ears
-  const r = 88;
+  const r = 158;
   ctx.beginPath();
-  ctx.arc(0, 16, r, 0, Math.PI * 2);
+  ctx.arc(0, 30, r, 0, Math.PI * 2);
   ctx.fill();
   // ears: clear triangles rising well above the head
   ctx.beginPath();
-  ctx.moveTo(-r * 0.88, 16 - r * 0.38);
-  ctx.lineTo(-r * 0.72, 16 - r * 1.34);
-  ctx.lineTo(-r * 0.18, 16 - r * 0.94);
+  ctx.moveTo(-r * 0.88, 30 - r * 0.38);
+  ctx.lineTo(-r * 0.72, 30 - r * 1.34);
+  ctx.lineTo(-r * 0.18, 30 - r * 0.94);
   ctx.closePath();
-  ctx.moveTo(r * 0.88, 16 - r * 0.38);
-  ctx.lineTo(r * 0.72, 16 - r * 1.34);
-  ctx.lineTo(r * 0.18, 16 - r * 0.94);
+  ctx.moveTo(r * 0.88, 30 - r * 0.38);
+  ctx.lineTo(r * 0.72, 30 - r * 1.34);
+  ctx.lineTo(r * 0.18, 30 - r * 0.94);
   ctx.closePath();
   ctx.fill();
 }

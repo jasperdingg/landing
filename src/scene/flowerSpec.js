@@ -24,6 +24,8 @@ function baseSpec(rng, cfg, depth, x, y, scale) {
 }
 
 const inBox = (x, y, box) => box && x > box.x && x < box.x + box.w && y > box.y && y < box.y + box.h;
+const boxesOf = (layout) => (layout && layout.avoid ? [].concat(layout.avoid) : []);
+const inAnyBox = (x, y, boxes) => boxes.some((b) => inBox(x, y, b));
 
 // layout (optional): { points, textureIndices, sizePx, radius, avoid }
 // — points become pinned homes for small "letter blossoms" spelling the name;
@@ -45,6 +47,7 @@ export function createFlowerSpecs(count, bounds, rng, cfg, layout = null) {
     }
   }
 
+  const avoidBoxes = boxesOf(layout);
   const ambient = [];
   const layers = cfg.flowers.depthLayers;
   for (let i = 0; i < count; i++) {
@@ -52,7 +55,7 @@ export function createFlowerSpecs(count, bounds, rng, cfg, layout = null) {
     const scale = cfg.flowers.scaleByDepth[depth] * lerp(0.9, 1.1, rng());
     let x = rng() * bounds.width;
     let y = rng() * bounds.height;
-    for (let tries = 0; tries < 24 && layout && inBox(x, y, layout.avoid); tries++) {
+    for (let tries = 0; tries < 24 && inAnyBox(x, y, avoidBoxes); tries++) {
       x = rng() * bounds.width;
       y = rng() * bounds.height;
     }
@@ -65,11 +68,14 @@ export function createFlowerSpecs(count, bounds, rng, cfg, layout = null) {
     for (const s of ambient) {
       s.x = clamp(s.x, s.radius, bounds.width - s.radius);
       s.y = clamp(s.y, s.radius, bounds.height - s.radius);
-      if (layout && inBox(s.x, s.y, layout.avoid)) {
-        // nudged into the name zone during relaxation — push back out
-        const cx = layout.avoid.x + layout.avoid.w / 2;
-        s.x = s.x < cx ? layout.avoid.x - s.radius : layout.avoid.x + layout.avoid.w + s.radius;
-        s.x = clamp(s.x, s.radius, bounds.width - s.radius);
+      for (const box of avoidBoxes) {
+        if (inBox(s.x, s.y, box)) {
+          // nudged into a reserved zone during relaxation — push back out
+          const cx = box.x + box.w / 2;
+          s.x = s.x < cx ? box.x - s.radius : box.x + box.w + s.radius;
+          s.x = clamp(s.x, s.radius, bounds.width - s.radius);
+          break;
+        }
       }
       s.vx = 0;
       s.vy = 0;
@@ -105,6 +111,8 @@ export function stepFlowerSpec(spec, dtSec, timeSec, cfg) {
 export function resolveFlowerCollisions(specs, cfg) {
   const iterations = cfg.flowers.collisionIterations;
   const bounce = cfg.flowers.bounce;
+  // anchored flora (link pads) is "heavier": it yields far less in collisions
+  const massOf = (s) => (s.letter ? 5 : 1);
   for (let it = 0; it < iterations; it++) {
     for (let i = 0; i < specs.length; i++) {
       const a = specs[i];
@@ -124,16 +132,19 @@ export function resolveFlowerCollisions(specs, cfg) {
           const overlap = min - dist;
           const nx = dx / dist;
           const ny = dy / dist;
-          const push = overlap * 0.5;
-          a.x -= nx * push;
-          a.y -= ny * push;
-          b.x += nx * push;
-          b.y += ny * push;
-          const impulse = bounce * overlap;
-          a.vx -= nx * impulse;
-          a.vy -= ny * impulse;
-          b.vx += nx * impulse;
-          b.vy += ny * impulse;
+          const ma = massOf(a);
+          const mb = massOf(b);
+          const aShare = mb / (ma + mb);
+          const bShare = ma / (ma + mb);
+          a.x -= nx * overlap * aShare;
+          a.y -= ny * overlap * aShare;
+          b.x += nx * overlap * bShare;
+          b.y += ny * overlap * bShare;
+          const impulse = bounce * overlap * 2;
+          a.vx -= nx * impulse * aShare;
+          a.vy -= ny * impulse * aShare;
+          b.vx += nx * impulse * bShare;
+          b.vy += ny * impulse * bShare;
         }
       }
     }

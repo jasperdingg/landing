@@ -66,17 +66,20 @@ if (linksReady) {
   textures.push(...linkTexturesRaw);
   const w = app.screen.width;
   const h = app.screen.height;
+  // scattered across the pond: GitHub lower-right, LinkedIn left-middle,
+  // Email upper-right (the name owns the upper-left)
   const spots = [
-    { x: Math.max(140, w - 185), y: h - 160 },
-    { x: Math.max(120, w - 385), y: h - 235 },
-    { x: Math.max(160, w - 200), y: h - 365 },
+    { x: Math.max(150, w - 210), y: h - 190 },
+    { x: Math.min(220, w * 0.14), y: h * 0.58 },
+    { x: Math.max(180, w - 260), y: h * 0.26 },
   ];
+  const zone = (p) => ({ x: p.x - 170, y: p.y - 170, w: 340, h: 340 });
   linkLayout = {
     points: spots.map((p, i) => ({ ...p, textureIndex: firstLinkIndex + i })),
     textureIndices: [firstLinkIndex],
     sizePx: config.links.sizePx,
     radius: config.links.radius,
-    avoid: { x: w - 470, y: h - 440, w: 470, h: 440 },
+    avoid: spots.map(zone),
   };
 }
 
@@ -235,8 +238,10 @@ if (motionOn) {
     for (const spec of flowerSpecs) {
       if (pointer.active) {
         const f = repulsionForce(spec.x, spec.y, pointer.x, pointer.y, config.repulsion.radius, config.repulsion.strength);
-        spec.vx += f.x * dtSec;
-        spec.vy += f.y * dtSec;
+        // link pads barely budge under the cursor so they're easy to click
+        const wCur = spec.letter ? config.links.cursorResist : 1;
+        spec.vx += f.x * wCur * dtSec;
+        spec.vy += f.y * wCur * dtSec;
       }
       stepFlowerSpec(spec, dtSec, elapsed, config);
     }
@@ -251,7 +256,8 @@ if (motionOn) {
         const d = Math.hypot(dx, dy);
         const min = core + spec.radius;
         if (d < min && d > 0.001) {
-          const push = (min - d) * f;
+          // link pads stay put under the cursor — you're about to click them
+          const push = (min - d) * f * (spec.letter ? config.links.cursorResist : 1);
           const nx = dx / d;
           const ny = dy / d;
           spec.x += nx * push;
@@ -277,8 +283,8 @@ if (motionOn) {
         }
         for (const spec of flowerSpecs) {
           const push = repulsionForce(spec.x, spec.y, f.state.x, f.state.y, config.fish.repulseRadius, config.fish.repulseStrength);
-          // letter blossoms mostly hold the name against passing fish
-          const w = spec.letter ? 0.25 : 1;
+          // anchored link pads mostly hold their ground against passing fish
+          const w = spec.letter ? 0.12 : 1;
           spec.vx += push.x * w * dtSec;
           spec.vy += push.y * w * dtSec;
         }
