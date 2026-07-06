@@ -53,7 +53,7 @@ const { textures } = await loadFlowerTextures(app, config);
 // living in the same physics as everything else.
 const LINKS = [
   { key: 'github', label: 'GitHub', url: 'https://github.com/jasperdingg' },
-  { key: 'linkedin', label: 'LinkedIn', url: 'https://www.linkedin.com/in/jasperding' },
+  { key: 'linkedin', label: 'LinkedIn', url: 'https://www.linkedin.com/in/jasper-ding-4119262a5/' },
   { key: 'email', label: 'Email', url: 'mailto:noxlawl@gmail.com' },
 ];
 const linkTexturesRaw = await Promise.all(
