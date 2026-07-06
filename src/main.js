@@ -1,6 +1,6 @@
 import '@fontsource/cormorant-garamond/600.css';
 import '@fontsource/cormorant-garamond/700.css';
-import '@fontsource/cormorant-garamond/700-italic.css';
+import '@fontsource/pacifico/400.css';
 import { Application, Assets, Container, BlurFilter, Matrix, Rectangle, RenderTexture, Text } from 'pixi.js';
 import { config } from './config.js';
 import { createPondWater } from './scene/pondWater.js';
@@ -164,11 +164,6 @@ if (fishTextures) {
 
 // the liquid-glass plate floats on the water itself — inside `world`, so the
 // wobble and every cursor ripple bend the glass; the pond frosts through it
-// (canvas text never triggers webfont fetches — load the faces explicitly)
-await Promise.all([
-  document.fonts.load("italic 700 100px 'Cormorant Garamond'"),
-  document.fonts.load("600 27px 'Cormorant Garamond'"),
-]).catch(() => {});
 await document.fonts.ready;
 const glassName = createGlassName('Jasper Ding', nameFontPx);
 const glassNameBaseY = 26;
