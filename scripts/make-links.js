@@ -137,13 +137,14 @@ function markGitHub(ctx) {
   ctx.restore();
 }
 
-// LinkedIn: just the "in" wordmark, black, no roundel.
+// LinkedIn: just the "in" wordmark, black, no roundel — spans the pad,
+// clipping at the leaf edge is fine.
 function markLinkedIn(ctx) {
   ctx.fillStyle = '#181717';
-  ctx.font = '800 300px Arial, Helvetica, sans-serif';
+  ctx.font = '800 430px Arial, Helvetica, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('in', 0, 16);
+  ctx.fillText('in', 6, 10);
 }
 
 // Email: black outlined envelope with the M fold (matches the octocat's
