@@ -83,22 +83,6 @@ export function createGlassName(text, displayFontPx) {
   g.filter = 'none';
   g.globalAlpha = 1;
 
-  // 6) round specular hotspots along the upper halves (molded-glass shine)
-  const hotspots = 6;
-  for (let i = 0; i < hotspots; i++) {
-    const hx = tx + ((i + 0.5) / hotspots) * textW + ((i % 2) - 0.5) * fontPx * 0.14;
-    const hy = ty - fontPx * (0.24 + (i % 3) * 0.06);
-    const hr = fontPx * (0.1 + (i % 2) * 0.05);
-    const hs = g.createRadialGradient(hx, hy, 0, hx, hy, hr);
-    hs.addColorStop(0, 'rgba(255,255,255,0.95)');
-    hs.addColorStop(0.55, 'rgba(255,255,255,0.35)');
-    hs.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = hs;
-    g.beginPath();
-    g.ellipse(hx, hy, hr * 1.5, hr, -0.35, 0, Math.PI * 2);
-    g.fill();
-  }
-
   // clip everything back to the letterforms
   g.globalCompositeOperation = 'destination-in';
   g.drawImage(mask, 0, 0);
@@ -124,9 +108,48 @@ export function createGlassName(text, displayFontPx) {
   const sprite = new Sprite(Texture.from(c));
   sprite.scale.set(0.5); // 2x supersample → display size
 
+  // living light: hotspots + a soft streak on their own layer, masked by the
+  // letterforms at runtime, so the shine can MOVE across the glass in
+  // response to the cursor (Apple-glass tilt behaviour)
+  const glintCanvas = document.createElement('canvas');
+  glintCanvas.width = W;
+  glintCanvas.height = H;
+  const gl = glintCanvas.getContext('2d');
+  const hotspots = 6;
+  for (let i = 0; i < hotspots; i++) {
+    const hx = tx + ((i + 0.5) / hotspots) * textW + ((i % 2) - 0.5) * fontPx * 0.14;
+    const hy = ty - fontPx * (0.22 + (i % 3) * 0.06);
+    const hr = fontPx * (0.1 + (i % 2) * 0.05);
+    const hs = gl.createRadialGradient(hx, hy, 0, hx, hy, hr);
+    hs.addColorStop(0, 'rgba(255,255,255,0.95)');
+    hs.addColorStop(0.55, 'rgba(255,255,255,0.35)');
+    hs.addColorStop(1, 'rgba(255,255,255,0)');
+    gl.fillStyle = hs;
+    gl.beginPath();
+    gl.ellipse(hx, hy, hr * 1.5, hr, -0.35, 0, Math.PI * 2);
+    gl.fill();
+  }
+  // soft diagonal light band across the whole word
+  const bandG = gl.createLinearGradient(0, 0, W * 0.45, H * 1.1);
+  bandG.addColorStop(0, 'rgba(255,255,255,0)');
+  bandG.addColorStop(0.46, 'rgba(255,255,255,0)');
+  bandG.addColorStop(0.53, 'rgba(255,255,255,0.28)');
+  bandG.addColorStop(0.6, 'rgba(255,255,255,0)');
+  bandG.addColorStop(1, 'rgba(255,255,255,0)');
+  gl.fillStyle = bandG;
+  gl.fillRect(0, 0, W, H);
+
+  const glint = new Sprite(Texture.from(glintCanvas));
+  glint.scale.set(0.5);
+  const glintMask = new Sprite(Texture.from(mask));
+  glintMask.scale.set(0.5);
+  glint.mask = glintMask;
+
   const container = new Container();
   container.addChild(sprite);
-  return { container, width: W / 2, height: H / 2 };
+  container.addChild(glintMask);
+  container.addChild(glint);
+  return { container, glint, width: W / 2, height: H / 2 };
 }
 
 // paint a mask-shaped canvas in a solid colour

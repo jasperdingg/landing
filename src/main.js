@@ -335,11 +335,26 @@ if (motionOn) {
         b.y -= sep.y * dtSec;
       }
     }
-    // glass name: slow float + gentle lift on hover
+    // glass name: slow float, gentle lift on hover, and living light —
+    // the glints track the cursor like glass catching a moving light source
     glassName.container.y = glassNameBaseY + Math.sin(elapsed * 0.7) * 3;
     const glassTargetScale = glassHovered ? 1.02 : 1;
     const gs = glassName.container.scale.x + (glassTargetScale - glassName.container.scale.x) * Math.min(1, 8 * dtSec);
     glassName.container.scale.set(gs);
+    {
+      const ncx = glassName.container.x + glassName.width / 2;
+      const ncy = glassName.container.y + glassName.height / 2;
+      const dxn = pointer.active ? Math.max(-1, Math.min(1, (pointer.x - ncx) / 420)) : Math.sin(elapsed * 0.35) * 0.5;
+      const dyn = pointer.active ? Math.max(-1, Math.min(1, (pointer.y - ncy) / 320)) : Math.cos(elapsed * 0.28) * 0.4;
+      const ease = Math.min(1, 5 * dtSec);
+      glassName.glint.x += (dxn * glassName.width * 0.075 - glassName.glint.x) * ease;
+      glassName.glint.y += (dyn * glassName.height * 0.11 - glassName.glint.y) * ease;
+      // proximity makes the glass catch more light; tilt ever so slightly
+      const dist = pointer.active ? Math.hypot(pointer.x - ncx, pointer.y - ncy) : 9999;
+      const glow = dist < 420 ? 1 - dist / 420 : 0;
+      glassName.glint.alpha += (0.72 + glow * 0.28 - glassName.glint.alpha) * ease;
+      glassName.container.rotation += (dxn * 0.012 - glassName.container.rotation) * ease;
+    }
     for (const o of linkObjs) {
       positionLinkLabel(o);
       o.label.alpha += ((o.hovered ? 1 : 0) - o.label.alpha) * Math.min(1, 9 * dtSec);
