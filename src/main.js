@@ -5,6 +5,7 @@ import { config } from './config.js';
 import { createPondWater } from './scene/pondWater.js';
 import { createVignette } from './scene/vignette.js';
 import { createLightShafts } from './scene/lightShafts.js';
+import { createGlassName } from './scene/nameGlass.js';
 import { createAmbientDisplacement, stepAmbientDisplacement } from './scene/ambientDisplacement.js';
 import { mulberry32 } from './util/rng.js';
 import { createFlowerSpecs, stepFlowerSpec, resolveFlowerCollisions } from './scene/flowerSpec.js';
@@ -84,6 +85,21 @@ if (linksReady) {
   };
 }
 
+// the glass name owns the upper-left open water: keep flora out of it
+const nameFontPx = Math.max(54, Math.min(100, app.screen.width * 0.052));
+const nameBox = { x: 0, y: 0, w: Math.min(app.screen.width * 0.5, nameFontPx * 7.6) + 130, h: nameFontPx * 2.3 };
+if (linkLayout) {
+  linkLayout.avoid = [...linkLayout.avoid, nameBox];
+} else {
+  linkLayout = {
+    points: [],
+    textureIndices: [0],
+    sizePx: config.links.sizePx,
+    radius: config.links.radius,
+    avoid: [nameBox],
+  };
+}
+
 const flowerCount = flowerCountForViewport(app.screen.width, app.screen.height, config);
 const flowerSpecs = createFlowerSpecs(flowerCount, bounds, mulberry32(7), config, linkLayout);
 if (linksReady) {
@@ -141,6 +157,15 @@ if (fishTextures) {
   // dev observability: live fish states in the console (mutated in place)
   window.__pond = { fishes };
 }
+
+// the liquid-glass name floats on the water itself — inside `world`, so the
+// wobble and every cursor ripple pass through the letters
+await document.fonts.ready;
+const glassName = createGlassName('Jasper Ding', nameFontPx);
+const glassNameBaseY = 22;
+glassName.x = 38;
+glassName.y = glassNameBaseY;
+world.addChild(glassName);
 
 flowerLayers.forEach((layer, depth) => {
   const b = config.flowers.blurByDepth[depth];
@@ -304,6 +329,7 @@ if (motionOn) {
         b.y -= sep.y * dtSec;
       }
     }
+    glassName.y = glassNameBaseY + Math.sin(elapsed * 0.7) * 3;
     for (const o of linkObjs) {
       positionLinkLabel(o);
       o.label.alpha += ((o.hovered ? 1 : 0) - o.label.alpha) * Math.min(1, 9 * dtSec);

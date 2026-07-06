@@ -128,7 +128,7 @@ const GITHUB_PATH =
   '3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z';
 
 function markGitHub(ctx) {
-  const size = 560; // spans the pad; edges clip against the leaf
+  const size = 430; // large but comfortably inside the pad
   ctx.save();
   ctx.translate(-size / 2, -size / 2);
   ctx.scale(size / 16, size / 16);
@@ -139,24 +139,24 @@ function markGitHub(ctx) {
 
 // LinkedIn: blue roundel with the white "in".
 function markLinkedIn(ctx) {
-  const r = 285;
+  const r = 218;
   ctx.fillStyle = '#0a66c2';
   ctx.beginPath();
   ctx.arc(0, 0, r, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#ffffff';
-  ctx.font = '800 300px Arial, Helvetica, sans-serif';
+  ctx.font = '800 230px Arial, Helvetica, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('in', 0, 30);
+  ctx.fillText('in', 0, 24);
   // the dot of the i reads better with a touch more separation
 }
 
 // Gmail: the colored envelope M, spanning the pad.
 function markEmail(ctx) {
-  const W = 560;
-  const H = 420;
-  const bw = 126; // bar width
+  const W = 430;
+  const H = 322;
+  const bw = 97; // bar width
   const top = -H / 2;
   const bottom = H / 2;
   const left = -W / 2;
@@ -168,7 +168,7 @@ function markEmail(ctx) {
   const bar = (x, color) => {
     ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.roundRect(x, top, bw, H, 26);
+    ctx.roundRect(x, top, bw, H, 20);
     ctx.fill();
   };
   bar(left, '#4285f4');
@@ -179,8 +179,8 @@ function markEmail(ctx) {
   ctx.beginPath();
   ctx.moveTo(left, top);
   ctx.lineTo(left + bw, top);
-  ctx.lineTo(left + bw, top + 64);
-  ctx.lineTo(left, top + 170);
+  ctx.lineTo(left + bw, top + 49);
+  ctx.lineTo(left, top + 130);
   ctx.closePath();
   ctx.fill();
 
@@ -189,8 +189,8 @@ function markEmail(ctx) {
   ctx.beginPath();
   ctx.moveTo(right - bw, top);
   ctx.lineTo(right, top);
-  ctx.lineTo(right, top + 170);
-  ctx.lineTo(right - bw, top + 64);
+  ctx.lineTo(right, top + 130);
+  ctx.lineTo(right - bw, top + 49);
   ctx.closePath();
   ctx.fill();
 
