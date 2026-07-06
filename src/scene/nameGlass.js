@@ -1,5 +1,4 @@
 import { Container, Sprite, Texture } from 'pixi.js';
-import { BackdropBlurFilter } from 'pixi-filters';
 
 // The name as 3D glass type: bulbous rounded letters rendered with a real
 // bevel pipeline — translucent tinted interior, bright top-inner bevel,
@@ -32,7 +31,9 @@ function band(mask, dx, dy) {
   return c;
 }
 
-export function createGlassName(text, fontPx) {
+export function createGlassName(text, displayFontPx) {
+  // render at 2x and scale the sprite down: crisp bevels, smooth curves
+  const fontPx = displayFontPx * 2;
   const font = `800 ${fontPx}px 'Baloo 2', 'Arial Rounded MT Bold', 'Segoe UI', sans-serif`;
   const measure = document.createElement('canvas').getContext('2d');
   measure.font = font;
@@ -106,27 +107,26 @@ export function createGlassName(text, fontPx) {
   // final assembly: pooled shadow beneath, glyphs, fine bright edge
   const c = document.createElement('canvas');
   c.width = W;
-  c.height = H + 14;
+  c.height = H + Math.ceil(fontPx * 0.16);
   const ctx = c.getContext('2d');
   ctx.save();
-  ctx.filter = 'blur(9px)';
+  ctx.filter = `blur(${fontPx * 0.09}px)`;
   ctx.globalAlpha = 0.55;
-  ctx.drawImage(tint(mask, '#01140d'), 0, 10);
+  ctx.drawImage(tint(mask, '#01140d'), 0, fontPx * 0.1);
   ctx.restore();
   ctx.drawImage(glyphs, 0, 0);
   ctx.font = font;
   ctx.textBaseline = 'middle';
   ctx.strokeStyle = 'rgba(240, 255, 250, 0.6)';
-  ctx.lineWidth = Math.max(1.2, fontPx * 0.014);
+  ctx.lineWidth = Math.max(1.6, fontPx * 0.014);
   ctx.strokeText(text, tx, ty);
 
   const sprite = new Sprite(Texture.from(c));
-  // frost the pond through the translucent letter bodies
-  sprite.filters = [new BackdropBlurFilter({ strength: 7, quality: 3 })];
+  sprite.scale.set(0.5); // 2x supersample → display size
 
   const container = new Container();
   container.addChild(sprite);
-  return { container, width: W, height: H };
+  return { container, width: W / 2, height: H / 2 };
 }
 
 // paint a mask-shaped canvas in a solid colour

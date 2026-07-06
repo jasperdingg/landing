@@ -30,8 +30,6 @@ await app.init({
   antialias: true,
   resolution: Math.min(window.devicePixelRatio || 1, 2),
   autoDensity: true,
-  // required for the liquid-glass backdrop refraction (BackdropBlurFilter)
-  useBackBuffer: true,
 });
 document.getElementById('app').appendChild(app.canvas);
 
@@ -89,7 +87,7 @@ if (linksReady) {
 }
 
 // the glass name owns the upper-left open water: keep flora out of it
-const nameFontPx = Math.max(54, Math.min(100, app.screen.width * 0.052));
+const nameFontPx = Math.max(64, Math.min(130, app.screen.width * 0.066));
 const nameBox = { x: 0, y: 0, w: Math.min(app.screen.width * 0.5, nameFontPx * 7.6) + 130, h: nameFontPx * 2.3 };
 if (linkLayout) {
   linkLayout.avoid = [...linkLayout.avoid, nameBox];
