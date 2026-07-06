@@ -1,6 +1,6 @@
 import '@fontsource/cormorant-garamond/600.css';
 import '@fontsource/cormorant-garamond/700.css';
-import '@fontsource/fredoka/600.css';
+import '@fontsource/pacifico/400.css';
 import { Application, Assets, Container, BlurFilter, Matrix, Rectangle, RenderTexture, Text } from 'pixi.js';
 import { config } from './config.js';
 import { createPondWater } from './scene/pondWater.js';

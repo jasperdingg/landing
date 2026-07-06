@@ -35,13 +35,14 @@ function band(mask, dx, dy) {
 export function createGlassName(text, displayFontPx) {
   // render at 2x and scale the sprite down: crisp bevels, smooth curves
   const fontPx = displayFontPx * 2;
-  const font = `600 ${fontPx}px 'Fredoka', 'Arial Rounded MT Bold', 'Segoe UI', sans-serif`;
+  const font = `400 ${fontPx}px 'Pacifico', 'Segoe Script', cursive`;
   const measure = document.createElement('canvas').getContext('2d');
   measure.font = font;
   const textW = Math.ceil(measure.measureText(text).width);
   const pad = Math.ceil(fontPx * 0.5);
   const W = textW + pad * 2;
-  const H = Math.ceil(fontPx * 1.6) + pad;
+  // script fonts swing high and low — generous vertical room for Pacifico
+  const H = Math.ceil(fontPx * 2.0) + pad;
   const tx = pad;
   const ty = H / 2;
   const t = Math.max(3, fontPx * 0.05); // bevel thickness (thin — clarity first)
