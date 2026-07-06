@@ -137,74 +137,37 @@ function markGitHub(ctx) {
   ctx.restore();
 }
 
-// LinkedIn: blue roundel with the white "in".
+// LinkedIn: bare black "in" wordmark — no roundel — centred, sized to match
+// the octocat's footprint.
 function markLinkedIn(ctx) {
-  const r = 218;
-  ctx.fillStyle = '#0a66c2';
-  ctx.beginPath();
-  ctx.arc(0, 0, r, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '800 230px Arial, Helvetica, sans-serif';
+  ctx.fillStyle = '#181717';
+  ctx.font = '800 400px Arial, Helvetica, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('in', 0, 24);
-  // the dot of the i reads better with a touch more separation
+  ctx.fillText('in', 0, 18);
 }
 
-// Gmail: the colored envelope M, spanning the pad.
+// Email: black outlined envelope with the M fold, matching the octocat's
+// size and monochrome weight.
 function markEmail(ctx) {
   const W = 430;
-  const H = 322;
-  const bw = 97; // bar width
-  const top = -H / 2;
-  const bottom = H / 2;
-  const left = -W / 2;
-  const right = W / 2;
-  const valley = top + H * 0.62;
-  const innerValley = top + H * 0.34;
-
-  // left bar (blue) and right bar (green)
-  const bar = (x, color) => {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.roundRect(x, top, bw, H, 20);
-    ctx.fill();
-  };
-  bar(left, '#4285f4');
-  bar(right - bw, '#34a853');
-
-  // dark-red cap sloping across the top of the blue bar
-  ctx.fillStyle = '#c5221f';
+  const H = 316;
+  const lw = 40;
+  const r = 46;
+  ctx.strokeStyle = '#181717';
+  ctx.lineWidth = lw;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  // envelope body
   ctx.beginPath();
-  ctx.moveTo(left, top);
-  ctx.lineTo(left + bw, top);
-  ctx.lineTo(left + bw, top + 49);
-  ctx.lineTo(left, top + 130);
-  ctx.closePath();
-  ctx.fill();
-
-  // yellow cap sloping across the top of the green bar
-  ctx.fillStyle = '#fbbc04';
+  ctx.roundRect(-W / 2 + lw / 2, -H / 2 + lw / 2, W - lw, H - lw, r);
+  ctx.stroke();
+  // the M fold: from the top corners down to a point below centre
   ctx.beginPath();
-  ctx.moveTo(right - bw, top);
-  ctx.lineTo(right, top);
-  ctx.lineTo(right, top + 130);
-  ctx.lineTo(right - bw, top + 49);
-  ctx.closePath();
-  ctx.fill();
-
-  // red chevron over everything
-  ctx.fillStyle = '#ea4335';
-  ctx.beginPath();
-  ctx.moveTo(left, top);
-  ctx.lineTo(0, valley);
-  ctx.lineTo(right, top);
-  ctx.lineTo(right - bw, top);
-  ctx.lineTo(0, innerValley);
-  ctx.lineTo(left + bw, top);
-  ctx.closePath();
-  ctx.fill();
+  ctx.moveTo(-W / 2 + lw * 0.9, -H / 2 + lw * 0.9);
+  ctx.lineTo(0, H * 0.12);
+  ctx.lineTo(W / 2 - lw * 0.9, -H / 2 + lw * 0.9);
+  ctx.stroke();
 }
 
 save(drawLinkPad(501, markGitHub), 'linkpad-github.png');
