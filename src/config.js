@@ -8,8 +8,8 @@ export const config = {
   },
   caustics: { alpha: 0.05, scale: 1.6, speedX: 0.02, speedY: 0.015, blend: 'add' },
   flowers: {
-    baseCount: 46,
-    minCount: 18,
+    baseCount: 54,
+    minCount: 20,
     referenceArea: 1280 * 720,
     depthLayers: 3,
     // All flowers on the surface: uniform size, no blur, no depth tint.

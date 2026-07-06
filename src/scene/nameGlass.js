@@ -61,19 +61,19 @@ export function createGlassName(text, displayFontPx) {
   // clearer than before: the live refracted underlay now provides the body,
   // the tint just gives the glass its cool cast
   const body = g.createLinearGradient(0, ty - fontPx * 0.6, 0, ty + fontPx * 0.6);
-  body.addColorStop(0, 'rgba(214, 244, 234, 0.13)');
-  body.addColorStop(0.55, 'rgba(148, 205, 194, 0.14)');
-  body.addColorStop(1, 'rgba(82, 142, 134, 0.2)');
+  body.addColorStop(0, 'rgba(214, 244, 234, 0.07)');
+  body.addColorStop(0.55, 'rgba(148, 205, 194, 0.08)');
+  body.addColorStop(1, 'rgba(82, 142, 134, 0.11)');
   g.fillStyle = body;
   g.fillRect(0, 0, W, H);
   g.globalCompositeOperation = 'source-over';
 
   // 2) dark bottom-inner shading (glass thickness gathering light)
   g.filter = `blur(${t * 0.7}px)`;
-  g.globalAlpha = 0.42;
+  g.globalAlpha = 0.3;
   g.drawImage(tint(band(mask, 0, -t), '#06291f'), 0, 0);
   // 3) broad soft top light entering the glass
-  g.globalAlpha = 0.2;
+  g.globalAlpha = 0.14;
   g.filter = `blur(${t * 1.6}px)`;
   g.drawImage(tint(band(mask, 0, t * 2.4), '#ffffff'), 0, 0);
   // 4) crisp top-inner bevel highlight

@@ -87,22 +87,9 @@ if (linksReady) {
   };
 }
 
-// the glass name owns the upper-left open water: keep flora out of it
+// flora spreads uniformly — the transparent glass name refracts whatever
+// drifts beneath it, so no clearing is reserved under it
 const nameFontPx = Math.max(74, Math.min(156, app.screen.width * 0.08));
-// generous clearing: keep open water under the glass so the pond (and any
-// koi crossing it) stays visible through the letters
-const nameBox = { x: 0, y: 0, w: Math.min(app.screen.width * 0.55, nameFontPx * 7.6) + 250, h: nameFontPx * 2.3 + 130 };
-if (linkLayout) {
-  linkLayout.avoid = [...linkLayout.avoid, nameBox];
-} else {
-  linkLayout = {
-    points: [],
-    textureIndices: [0],
-    sizePx: config.links.sizePx,
-    radius: config.links.radius,
-    avoid: [nameBox],
-  };
-}
 
 const flowerCount = flowerCountForViewport(app.screen.width, app.screen.height, config);
 const flowerSpecs = createFlowerSpecs(flowerCount, bounds, mulberry32(7), config, linkLayout);
