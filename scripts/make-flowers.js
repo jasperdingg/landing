@@ -528,6 +528,161 @@ function drawFern(rng) {
   return canvas;
 }
 
+// willow sprig: same rachis as the fern, but fewer, longer, slimmer leaflets
+// that droop away from the stem — reads as a close cousin, not a repeat
+function drawWillowSprig(rng) {
+  const canvas = createCanvas(SIZE, SIZE);
+  const ctx = canvas.getContext('2d');
+
+  const hue = lerp(100, 155, rng());
+  const sat = lerp(0.24, 0.36, rng());
+  const light = lerp(0.23, 0.33, rng());
+  const pairs = Math.round(lerp(6, 8, rng()));
+  const curve = (rng() - 0.5) * SIZE * 0.5;
+  const len = SIZE * lerp(0.82, 0.94, rng());
+  const baseY = C + len / 2;
+
+  const tipX = C + curve * 0.4;
+  const tipY = baseY - len;
+  const midX = C + curve;
+  const midY = baseY - len * 0.5;
+  const stemAt = (t) => {
+    const x = (1 - t) * (1 - t) * C + 2 * (1 - t) * t * midX + t * t * tipX;
+    const y = (1 - t) * (1 - t) * baseY + 2 * (1 - t) * t * midY + t * t * tipY;
+    const dx = 2 * (1 - t) * (midX - C) + 2 * t * (tipX - midX);
+    const dy = 2 * (1 - t) * (midY - baseY) + 2 * t * (tipY - midY);
+    const dLen = Math.hypot(dx, dy) || 1;
+    return { x, y, tx: dx / dLen, ty: dy / dLen };
+  };
+
+  ctx.strokeStyle = hsl(hue - 5, sat + 0.05, light - 0.08);
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(C, baseY);
+  ctx.quadraticCurveTo(midX, midY, tipX, tipY);
+  ctx.stroke();
+
+  // alternate (staggered) slim leaflets, drooping back toward the base
+  for (let i = 0; i < pairs * 2; i++) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const t = 0.1 + (i / (pairs * 2)) * 0.85;
+    const p = stemAt(t);
+    const taper = 1 - t * 0.6;
+    const llen = SIZE * 0.22 * taper * lerp(0.85, 1.15, rng());
+    const lwid = llen * lerp(0.1, 0.14, rng()); // much slimmer than the fern
+    const px = -p.ty * side;
+    const py = p.tx * side;
+    const sweep = -0.3; // droop toward the base instead of sweeping to the tip
+    let dx = px + p.tx * sweep;
+    let dy = py + p.ty * sweep;
+    const dl = Math.hypot(dx, dy);
+    dx /= dl;
+    dy /= dl;
+    const ang = Math.atan2(dy, dx) + Math.PI / 2 + (rng() - 0.5) * 0.2;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(ang);
+    const g = ctx.createLinearGradient(0, 0, 0, -llen);
+    g.addColorStop(0, hsl(hue, sat, light - 0.05));
+    g.addColorStop(1, hsl(hue - 8, sat + 0.06, light + 0.13));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(lwid, -llen * 0.5, 0, -llen);
+    ctx.quadraticCurveTo(-lwid, -llen * 0.5, 0, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = hsl(hue - 6, sat, light + 0.22, 0.35);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, -llen * 0.08);
+    ctx.lineTo(0, -llen * 0.92);
+    ctx.stroke();
+    ctx.restore();
+  }
+  return canvas;
+}
+
+// round-leaflet frond: the fern's rachis carrying small oval leaflets and a
+// terminal leaflet at the tip (pea-sprig silhouette, same palette family)
+function drawRoundFrond(rng) {
+  const canvas = createCanvas(SIZE, SIZE);
+  const ctx = canvas.getContext('2d');
+
+  const hue = lerp(100, 155, rng());
+  const sat = lerp(0.24, 0.36, rng());
+  const light = lerp(0.23, 0.33, rng());
+  const pairs = Math.round(lerp(6, 9, rng()));
+  const curve = (rng() - 0.5) * SIZE * 0.5;
+  const len = SIZE * lerp(0.78, 0.9, rng());
+  const baseY = C + len / 2;
+
+  const tipX = C + curve * 0.4;
+  const tipY = baseY - len;
+  const midX = C + curve;
+  const midY = baseY - len * 0.5;
+  const stemAt = (t) => {
+    const x = (1 - t) * (1 - t) * C + 2 * (1 - t) * t * midX + t * t * tipX;
+    const y = (1 - t) * (1 - t) * baseY + 2 * (1 - t) * t * midY + t * t * tipY;
+    const dx = 2 * (1 - t) * (midX - C) + 2 * t * (tipX - midX);
+    const dy = 2 * (1 - t) * (midY - baseY) + 2 * t * (tipY - midY);
+    const dLen = Math.hypot(dx, dy) || 1;
+    return { x, y, tx: dx / dLen, ty: dy / dLen };
+  };
+
+  ctx.strokeStyle = hsl(hue - 5, sat + 0.05, light - 0.08);
+  ctx.lineWidth = 4.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(C, baseY);
+  ctx.quadraticCurveTo(midX, midY, tipX, tipY);
+  ctx.stroke();
+
+  const leaflet = (x, y, ang, r) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    const g = ctx.createLinearGradient(0, 0, 0, -r * 2);
+    g.addColorStop(0, hsl(hue, sat, light - 0.05));
+    g.addColorStop(1, hsl(hue - 8, sat + 0.06, light + 0.13));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(0, -r * 1.1, r * 0.72, r, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = hsl(hue - 6, sat, light + 0.22, 0.35);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.3);
+    ctx.lineTo(0, -r * 1.8);
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  for (let i = 0; i < pairs; i++) {
+    const t = 0.12 + (i / pairs) * 0.78;
+    const p = stemAt(t);
+    const taper = 1 - t * 0.55;
+    const r = SIZE * 0.075 * taper * lerp(0.85, 1.15, rng());
+    for (const side of [-1, 1]) {
+      const px = -p.ty * side;
+      const py = p.tx * side;
+      const sweep = 0.4;
+      let dx = px + p.tx * sweep;
+      let dy = py + p.ty * sweep;
+      const dl = Math.hypot(dx, dy);
+      dx /= dl;
+      dy /= dl;
+      const ang = Math.atan2(dy, dx) + Math.PI / 2 + (rng() - 0.5) * 0.18;
+      leaflet(p.x, p.y, ang, r);
+    }
+  }
+  // terminal leaflet capping the tip
+  const tip = stemAt(0.97);
+  leaflet(tip.x, tip.y, Math.atan2(tip.ty, tip.tx) + Math.PI / 2, SIZE * 0.055);
+  return canvas;
+}
+
 // ---------------------------------------------------- water hyacinth clusters
 
 function hyacinthFloret(ctx, rng, x, y, r, hueShift) {
@@ -635,10 +790,12 @@ save(
   'waterlily-gold.png',
 );
 
-// Three unique floating fern sprigs.
+// Three unique floating fern sprigs, plus two close cousins.
 for (let i = 0; i < 3; i++) {
   save(drawFern(mulberry32(7100 + i * 131)), `fern-${i + 1}.png`);
 }
+save(drawWillowSprig(mulberry32(7501)), 'sprig-willow.png');
+save(drawRoundFrond(mulberry32(7602)), 'frond-round.png');
 
 // Two unique water-hyacinth blossom clusters (lavender accent).
 for (let i = 0; i < 2; i++) {
