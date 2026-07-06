@@ -3,7 +3,6 @@ import { config } from './config.js';
 import { createPondWater } from './scene/pondWater.js';
 import { createVignette } from './scene/vignette.js';
 import { createLightShafts } from './scene/lightShafts.js';
-import { sampleNamePoints, createNameGlow } from './scene/nameText.js';
 import { createAmbientDisplacement, stepAmbientDisplacement } from './scene/ambientDisplacement.js';
 import { mulberry32 } from './util/rng.js';
 import { createFlowerSpecs, stepFlowerSpec, resolveFlowerCollisions } from './scene/flowerSpec.js';
@@ -47,41 +46,9 @@ const flowerLayers = [new Container(), new Container(), new Container()];
 for (const layer of flowerLayers) world.addChild(layer);
 
 const bounds = { width: app.screen.width, height: app.screen.height, margin: 120 };
-const { textures, names } = await loadFlowerTextures(app, config);
-
-// The name, written in living flora: sample the letterforms into points that
-// become pinned homes for small blossoms, plus a soft glow in the water.
-const nameWidth = Math.max(
-  config.name.minWidth,
-  Math.min(config.name.maxWidth, app.screen.width * config.name.widthFrac),
-);
-const nameScale = nameWidth / config.name.maxWidth;
-const spacing = Math.max(20, config.name.spacing * nameScale);
-const { points: rawPoints, canvas: nameCanvas } = sampleNamePoints(config.name.text, nameWidth, spacing);
-const nameCx = app.screen.width / 2;
-const nameCy = app.screen.height * config.name.yFrac;
-const letterIndices = names
-  .map((n, i) => (/waterlily|hyacinth|placeholder/.test(n) ? i : -1))
-  .filter((i) => i >= 0);
-const layout = {
-  points: rawPoints.map((p) => ({ x: nameCx + p.x, y: nameCy + p.y })),
-  textureIndices: letterIndices.length ? letterIndices : names.map((_, i) => i),
-  sizePx: Math.max(30, config.name.letterSizePx * nameScale),
-  radius: Math.max(9, config.name.letterRadius * nameScale),
-  avoid: {
-    x: nameCx - nameCanvas.width / 2 - config.name.avoidMargin,
-    y: nameCy - nameCanvas.height / 2 - config.name.avoidMargin,
-    w: nameCanvas.width + config.name.avoidMargin * 2,
-    h: nameCanvas.height + config.name.avoidMargin * 2,
-  },
-};
-const nameGlow = createNameGlow(nameCanvas, config);
-nameGlow.x = nameCx;
-nameGlow.y = nameCy;
-world.addChildAt(nameGlow, world.getChildIndex(particles.container));
-
+const { textures } = await loadFlowerTextures(app, config);
 const flowerCount = flowerCountForViewport(app.screen.width, app.screen.height, config);
-const flowerSpecs = createFlowerSpecs(flowerCount, bounds, mulberry32(7), config, layout);
+const flowerSpecs = createFlowerSpecs(flowerCount, bounds, mulberry32(7), config);
 const flowerSprites = renderFlowerField(flowerSpecs, textures, flowerLayers, config);
 updateFlowerSprites(flowerSprites, flowerSpecs);
 

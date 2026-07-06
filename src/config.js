@@ -8,8 +8,8 @@ export const config = {
   },
   caustics: { alpha: 0.05, scale: 1.6, speedX: 0.02, speedY: 0.015, blend: 'add' },
   flowers: {
-    baseCount: 34,
-    minCount: 14,
+    baseCount: 46,
+    minCount: 18,
     referenceArea: 1280 * 720,
     depthLayers: 3,
     // All flowers on the surface: uniform size, no blur, no depth tint.
@@ -43,20 +43,6 @@ export const config = {
   repulsion: { radius: 150, strength: 1600, coreRadius: 58, coreRate: 13, springBack: 2.5 },
   vignette: { alpha: 0.32, innerRadius: 0.52, outerRadius: 1.08 },
   shafts: { alpha: 0.14, angle: -0.32 },
-  name: {
-    text: 'Jasper Ding',
-    yFrac: 0.42,
-    widthFrac: 0.78,
-    maxWidth: 1150,
-    minWidth: 340,
-    spacing: 26,
-    letterSizePx: 42,
-    letterRadius: 12,
-    avoidMargin: 90,
-    glowColor: '#8fe3b8',
-    glowAlpha: 0.44,
-    glowBlur: 14,
-  },
   motion: { forceReducedMotion: false },
   pond: {
     bgColor: '#04160f',
