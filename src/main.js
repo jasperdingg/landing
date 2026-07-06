@@ -1,6 +1,6 @@
 import '@fontsource/cormorant-garamond/600.css';
 import '@fontsource/cormorant-garamond/700.css';
-import '@fontsource/baloo-2/800.css';
+import '@fontsource/fredoka/600.css';
 import { Application, Assets, Container, BlurFilter, Matrix, Rectangle, RenderTexture, Text } from 'pixi.js';
 import { config } from './config.js';
 import { createPondWater } from './scene/pondWater.js';
@@ -88,7 +88,7 @@ if (linksReady) {
 }
 
 // the glass name owns the upper-left open water: keep flora out of it
-const nameFontPx = Math.max(64, Math.min(130, app.screen.width * 0.066));
+const nameFontPx = Math.max(74, Math.min(156, app.screen.width * 0.08));
 // generous clearing: keep open water under the glass so the pond (and any
 // koi crossing it) stays visible through the letters
 const nameBox = { x: 0, y: 0, w: Math.min(app.screen.width * 0.55, nameFontPx * 7.6) + 250, h: nameFontPx * 2.3 + 130 };
