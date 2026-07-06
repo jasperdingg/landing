@@ -13,7 +13,8 @@ import { createFlowerSpecs, stepFlowerSpec, resolveFlowerCollisions } from './sc
 import { loadFlowerTextures, renderFlowerField, updateFlowerSprites } from './scene/flowers.js';
 import { createReflections, updateReflections } from './scene/reflections.js';
 import { createShadows, updateShadows } from './scene/shadows.js';
-import { spawnRipple, stepRipples } from './input/ripples.js';
+import { spawnRipple, stepRipples, rippleRadius, rippleAlpha } from './input/ripples.js';
+import { causticAt } from './scene/causticSample.js';
 import { attachPointer } from './input/pointer.js';
 import { repulsionForce } from './input/repulsion.js';
 import { createCursorDisplacement, drawCursorDisplacement } from './input/cursorDisplacement.js';
@@ -347,12 +348,32 @@ if (motionOn) {
       const dxn = pointer.active ? Math.max(-1, Math.min(1, (pointer.x - ncx) / 420)) : Math.sin(elapsed * 0.35) * 0.5;
       const dyn = pointer.active ? Math.max(-1, Math.min(1, (pointer.y - ncy) / 320)) : Math.cos(elapsed * 0.28) * 0.4;
       const ease = Math.min(1, 5 * dtSec);
-      glassName.glint.x += (dxn * glassName.width * 0.075 - glassName.glint.x) * ease;
+
+      // the water lights the glass: sample the pond's actual caustic field
+      // under the left / middle / right of the word (same math as the shader)
+      const sw = app.screen.width;
+      const sh = app.screen.height;
+      const cL = causticAt((ncx - glassName.width * 0.4) / sw, ncy / sh, elapsed, config);
+      const cM = causticAt(ncx / sw, ncy / sh, elapsed, config);
+      const cR = causticAt((ncx + glassName.width * 0.4) / sw, ncy / sh, elapsed, config);
+      const caustic = (cL + cM + cR) / 3;
+      const causticBias = cR - cL; // light leans toward the brighter water
+
+      // ripples passing beneath the name flare the glass
+      let rippleFlare = 0;
+      for (const r of ripples) {
+        const ringDist = Math.abs(Math.hypot(r.x - ncx, r.y - ncy) - rippleRadius(r, config));
+        if (ringDist < config.ripples.ring.thickness * 2.2) {
+          rippleFlare = Math.max(rippleFlare, rippleAlpha(r, config) * 0.5);
+        }
+      }
+
+      glassName.glint.x += ((dxn + causticBias * 1.6) * glassName.width * 0.075 - glassName.glint.x) * ease;
       glassName.glint.y += (dyn * glassName.height * 0.11 - glassName.glint.y) * ease;
-      // proximity makes the glass catch more light; tilt ever so slightly
       const dist = pointer.active ? Math.hypot(pointer.x - ncx, pointer.y - ncy) : 9999;
       const glow = dist < 420 ? 1 - dist / 420 : 0;
-      glassName.glint.alpha += (0.72 + glow * 0.28 - glassName.glint.alpha) * ease;
+      const lightTarget = Math.min(1, 0.55 + glow * 0.25 + caustic * 1.5 + rippleFlare);
+      glassName.glint.alpha += (lightTarget - glassName.glint.alpha) * Math.min(1, 7 * dtSec);
       glassName.container.rotation += (dxn * 0.012 - glassName.container.rotation) * ease;
     }
     for (const o of linkObjs) {
