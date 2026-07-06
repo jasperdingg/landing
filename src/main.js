@@ -51,13 +51,7 @@ const flowerLayers = [new Container(), new Container(), new Container()];
 for (const layer of flowerLayers) world.addChild(layer);
 
 const bounds = { width: app.screen.width, height: app.screen.height, margin: 120 };
-const { textures, names } = await loadFlowerTextures(app, config);
-// weighted texture pool: lily pads stay the clear majority of the field
-const floraPool = [];
-names.forEach((n, i) => {
-  const weight = /lilypad/.test(n) ? 3 : 1;
-  for (let j = 0; j < weight; j++) floraPool.push(i);
-});
+const { textures } = await loadFlowerTextures(app, config);
 
 // Clickable link pads: engraved lily pads anchored in the lower-right,
 // living in the same physics as everything else.
@@ -95,44 +89,35 @@ if (linksReady) {
 
 // the glass name owns the upper-left open water: keep flora out of it
 const nameFontPx = Math.max(74, Math.min(156, app.screen.width * 0.08));
+// generous clearing: keep open water under the glass so the pond (and any
+// koi crossing it) stays visible through the letters
+const nameBox = { x: 0, y: 0, w: Math.min(app.screen.width * 0.55, nameFontPx * 7.6) + 250, h: nameFontPx * 2.3 + 130 };
+if (linkLayout) {
+  linkLayout.avoid = [...linkLayout.avoid, nameBox];
+} else {
+  linkLayout = {
+    points: [],
+    textureIndices: [0],
+    sizePx: config.links.sizePx,
+    radius: config.links.radius,
+    avoid: [nameBox],
+  };
+}
 
 const flowerCount = flowerCountForViewport(app.screen.width, app.screen.height, config);
 const flowerSpecs = createFlowerSpecs(flowerCount, bounds, mulberry32(7), config, linkLayout);
-
-// a little garden under (and around) the name — the glass refracts whatever
-// drifts beneath it, so give it flora to bend
-{
-  const nf = nameFontPx;
-  const garden = [
-    { x: nf * 1.1, y: nf * 1.5 },
-    { x: nf * 2.9, y: nf * 1.2 },
-    { x: nf * 4.5, y: nf * 1.6 },
-    { x: nf * 2.0, y: nf * 2.3 },
-    { x: nf * 3.8, y: nf * 2.4 },
-    { x: nf * 5.4, y: nf * 1.1 },
-  ];
-  let k = flowerSpecs.length - 1;
-  for (const p of garden) {
-    while (k >= 0 && flowerSpecs[k].letter) k--;
-    if (k < 0) break;
-    const s = flowerSpecs[k--];
-    s.x = s.homeX = p.x;
-    s.y = s.homeY = p.y;
-    s.vx = 0;
-    s.vy = 0;
-  }
-}
 if (linksReady) {
   // link pads keep their engraved marks upright: no spin, a slight fixed tilt
   for (let i = 0; i < LINKS.length; i++) {
     flowerSpecs[i].spin = 0;
     flowerSpecs[i].rotation = (i - 1) * 0.12;
   }
-}
-// ambient flora draws from the weighted pool (pad-heavy, flora indices only —
-// so it can also never roll a link texture)
-for (let i = linksReady ? LINKS.length : 0; i < flowerSpecs.length; i++) {
-  flowerSpecs[i].textureIndex = floraPool[flowerSpecs[i].textureIndex % floraPool.length];
+  // ambient flora must never roll a link texture: remap their random
+  // indices into the flora-only range (the link textures sit at the end)
+  const floraTextureCount = textures.length - LINKS.length;
+  for (let i = LINKS.length; i < flowerSpecs.length; i++) {
+    flowerSpecs[i].textureIndex %= floraTextureCount;
+  }
 }
 const flowerSprites = renderFlowerField(flowerSpecs, textures, flowerLayers, config);
 updateFlowerSprites(flowerSprites, flowerSpecs);

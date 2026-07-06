@@ -61,9 +61,9 @@ export function createGlassName(text, displayFontPx) {
   // clearer than before: the live refracted underlay now provides the body,
   // the tint just gives the glass its cool cast
   const body = g.createLinearGradient(0, ty - fontPx * 0.6, 0, ty + fontPx * 0.6);
-  body.addColorStop(0, 'rgba(214, 244, 234, 0.09)');
-  body.addColorStop(0.55, 'rgba(148, 205, 194, 0.1)');
-  body.addColorStop(1, 'rgba(82, 142, 134, 0.14)');
+  body.addColorStop(0, 'rgba(214, 244, 234, 0.13)');
+  body.addColorStop(0.55, 'rgba(148, 205, 194, 0.14)');
+  body.addColorStop(1, 'rgba(82, 142, 134, 0.2)');
   g.fillStyle = body;
   g.fillRect(0, 0, W, H);
   g.globalCompositeOperation = 'source-over';
