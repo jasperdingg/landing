@@ -38,6 +38,7 @@ export function createFlowerSpecs(count, bounds, rng, cfg, layout = null) {
       s.radius = layout.radius;
       s.homeStiffness = 11; // letters re-form faster than ambient flora
       s.textureIndex = layout.textureIndices[Math.floor(rng() * layout.textureIndices.length)];
+      if (p.textureIndex !== undefined) s.textureIndex = p.textureIndex;
       s.bobAmp = lerp(0.4, 1.2, rng());
       s.spin = lerp(cfg.flowers.spin.min, cfg.flowers.spin.max, rng()) * 0.6;
       letters.push(s);

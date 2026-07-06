@@ -1,5 +1,5 @@
 import '@fontsource/cormorant-garamond/600.css';
-import { Application, Container, BlurFilter, Rectangle } from 'pixi.js';
+import { Application, Assets, Container, BlurFilter, Rectangle, Text } from 'pixi.js';
 import { config } from './config.js';
 import { createPondWater } from './scene/pondWater.js';
 import { createVignette } from './scene/vignette.js';
@@ -48,8 +48,53 @@ for (const layer of flowerLayers) world.addChild(layer);
 
 const bounds = { width: app.screen.width, height: app.screen.height, margin: 120 };
 const { textures } = await loadFlowerTextures(app, config);
+
+// Clickable link pads: engraved lily pads anchored in the lower-right,
+// living in the same physics as everything else.
+const LINKS = [
+  { key: 'github', label: 'GitHub', url: 'https://github.com/jasperdingg' },
+  { key: 'linkedin', label: 'LinkedIn', url: 'https://www.linkedin.com/in/jasperding' },
+  { key: 'email', label: 'Email', url: 'mailto:noxlawl@gmail.com' },
+];
+const linkTexturesRaw = await Promise.all(
+  LINKS.map((l) => Assets.load(`${import.meta.env.BASE_URL}links/linkpad-${l.key}.png`).catch(() => null)),
+);
+const linksReady = linkTexturesRaw.every(Boolean);
+let linkLayout = null;
+if (linksReady) {
+  const firstLinkIndex = textures.length;
+  textures.push(...linkTexturesRaw);
+  const w = app.screen.width;
+  const h = app.screen.height;
+  const spots = [
+    { x: Math.max(140, w - 185), y: h - 160 },
+    { x: Math.max(120, w - 385), y: h - 235 },
+    { x: Math.max(160, w - 200), y: h - 365 },
+  ];
+  linkLayout = {
+    points: spots.map((p, i) => ({ ...p, textureIndex: firstLinkIndex + i })),
+    textureIndices: [firstLinkIndex],
+    sizePx: config.links.sizePx,
+    radius: config.links.radius,
+    avoid: { x: w - 470, y: h - 440, w: 470, h: 440 },
+  };
+}
+
 const flowerCount = flowerCountForViewport(app.screen.width, app.screen.height, config);
-const flowerSpecs = createFlowerSpecs(flowerCount, bounds, mulberry32(7), config);
+const flowerSpecs = createFlowerSpecs(flowerCount, bounds, mulberry32(7), config, linkLayout);
+if (linksReady) {
+  // link pads keep their engraved marks upright: no spin, a slight fixed tilt
+  for (let i = 0; i < LINKS.length; i++) {
+    flowerSpecs[i].spin = 0;
+    flowerSpecs[i].rotation = (i - 1) * 0.12;
+  }
+  // ambient flora must never roll a link texture: remap their random
+  // indices into the flora-only range (the link textures sit at the end)
+  const floraTextureCount = textures.length - LINKS.length;
+  for (let i = LINKS.length; i < flowerSpecs.length; i++) {
+    flowerSpecs[i].textureIndex %= floraTextureCount;
+  }
+}
 const flowerSprites = renderFlowerField(flowerSpecs, textures, flowerLayers, config);
 updateFlowerSprites(flowerSprites, flowerSpecs);
 
@@ -73,7 +118,21 @@ if (fishTextures) {
     state.timer = d.delay;
     const sprites = createFish(fishTextures[d.variant], config, d.sizeScale);
     world.addChildAt(sprites.container, world.getChildIndex(reflections.container));
-    fishes.push({ state, sprites, rand: mulberry32(d.seed), lastRippleAt: 0 });
+    const rand = mulberry32(d.seed);
+    // easter egg: poking a fish startles it — it darts off with a splash
+    sprites.container.eventMode = 'static';
+    sprites.container.cursor = 'pointer';
+    sprites.container.on('pointertap', () => {
+      if (state.phase !== 'swim') return;
+      state.heading += (rand() - 0.5) * 2.6;
+      state.speed = Math.max(state.speed, config.fish.speedMax * 1.2);
+      state.speedTarget = config.fish.speedMax * config.fish.burstFactor * 1.15;
+      state.burstTimer = 1.4;
+      for (let k = 0; k < 3; k++) {
+        ripples.push(spawnRipple(state.x + (rand() - 0.5) * 60, state.y + (rand() - 0.5) * 60, config));
+      }
+    });
+    fishes.push({ state, sprites, rand, lastRippleAt: 0 });
   }
   // dev observability: live fish states in the console (mutated in place)
   window.__pond = { fishes };
@@ -96,6 +155,55 @@ const overlay = new Container();
 app.stage.addChild(overlay);
 overlay.addChild(createVignette(app, config));
 overlay.addChild(createLightShafts(app, config));
+
+// link pad interactivity: hover glow + label, click opens the link
+const LINK_BASE_TINT = config.flowers.tintByDepth[2];
+const linkObjs = [];
+function positionLinkLabel(o) {
+  o.label.x = o.spec.x;
+  o.label.y = o.spec.y - o.spec.radius - 16;
+}
+if (linksReady) {
+  await document.fonts.ready;
+  for (let i = 0; i < LINKS.length; i++) {
+    const spec = flowerSpecs[i];
+    const sprite = flowerSprites[i];
+    const def = LINKS[i];
+    sprite.eventMode = 'static';
+    sprite.cursor = 'pointer';
+    const label = new Text({
+      text: def.label,
+      style: {
+        fontFamily: "'Cormorant Garamond', Georgia, serif",
+        fontWeight: '600',
+        fontSize: 27,
+        fill: 0xf1ead8,
+        dropShadow: { alpha: 0.9, blur: 6, color: 0x02140d, distance: 2 },
+      },
+    });
+    label.anchor.set(0.5, 1);
+    label.alpha = 0;
+    overlay.addChild(label);
+    const obj = { spec, sprite, label, hovered: false, baseScale: sprite.scale.x };
+    positionLinkLabel(obj);
+    sprite.on('pointerover', () => {
+      obj.hovered = true;
+      if (!motionOn) {
+        positionLinkLabel(obj);
+        label.alpha = 1;
+      }
+    });
+    sprite.on('pointerout', () => {
+      obj.hovered = false;
+      if (!motionOn) label.alpha = 0;
+    });
+    sprite.on('pointertap', () => {
+      if (def.url.startsWith('mailto:')) window.location.href = def.url;
+      else window.open(def.url, '_blank', 'noopener');
+    });
+    linkObjs.push(obj);
+  }
+}
 
 let elapsed = 0;
 
@@ -188,6 +296,14 @@ if (motionOn) {
         b.x -= sep.x * dtSec;
         b.y -= sep.y * dtSec;
       }
+    }
+    for (const o of linkObjs) {
+      positionLinkLabel(o);
+      o.label.alpha += ((o.hovered ? 1 : 0) - o.label.alpha) * Math.min(1, 9 * dtSec);
+      const targetScale = o.baseScale * (o.hovered ? 1.07 : 1);
+      const s = o.sprite.scale.x + (targetScale - o.sprite.scale.x) * Math.min(1, 10 * dtSec);
+      o.sprite.scale.set(s);
+      o.sprite.tint = o.hovered ? 0xffffff : LINK_BASE_TINT;
     }
     ripples = stepRipples(ripples, dtSec, config);
     drawCursorDisplacement(cursorDisp, ripples, config);

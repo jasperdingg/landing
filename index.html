@@ -28,11 +28,25 @@
       @keyframes signature-in {
         to { opacity: 0.95; }
       }
+      /* real links for screen readers / SEO; visually the lily pads are the links */
+      #sr-links {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
     </style>
   </head>
   <body>
     <div id="app"></div>
     <div id="signature">Jasper Ding</div>
+    <nav id="sr-links" aria-label="Profile links">
+      <a href="https://github.com/jasperdingg">GitHub</a>
+      <a href="https://www.linkedin.com/in/jasperding">LinkedIn</a>
+      <a href="mailto:noxlawl@gmail.com">Email</a>
+    </nav>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

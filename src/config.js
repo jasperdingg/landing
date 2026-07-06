@@ -43,6 +43,7 @@ export const config = {
   repulsion: { radius: 150, strength: 1600, coreRadius: 58, coreRate: 13, springBack: 2.5 },
   vignette: { alpha: 0.32, innerRadius: 0.52, outerRadius: 1.08 },
   shafts: { alpha: 0.14, angle: -0.32 },
+  links: { sizePx: 205, radius: 80 },
   motion: { forceReducedMotion: false },
   pond: {
     bgColor: '#04160f',
