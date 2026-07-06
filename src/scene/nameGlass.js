@@ -35,7 +35,7 @@ function band(mask, dx, dy) {
 export function createGlassName(text, displayFontPx) {
   // render at 2x and scale the sprite down: crisp bevels, smooth curves
   const fontPx = displayFontPx * 2;
-  const font = `400 ${fontPx}px 'Lobster', 'Segoe Script', cursive`;
+  const font = `400 ${fontPx}px 'Pacifico', 'Segoe Script', cursive`;
   const measure = document.createElement('canvas').getContext('2d');
   measure.font = font;
   const textW = Math.ceil(measure.measureText(text).width);
@@ -45,7 +45,7 @@ export function createGlassName(text, displayFontPx) {
   const H = Math.ceil(fontPx * 2.0) + pad;
   const tx = pad;
   const ty = H / 2;
-  const t = Math.max(3, fontPx * 0.05); // bevel thickness (thin — clarity first)
+  const t = Math.max(3, fontPx * 0.042); // slim bevels for the thin script strokes
 
   const mask = textMask(text, font, W, H, tx, ty);
 
@@ -58,12 +58,14 @@ export function createGlassName(text, displayFontPx) {
   // 1) translucent glass interior — cool aqua, denser toward the bottom
   g.drawImage(mask, 0, 0);
   g.globalCompositeOperation = 'source-in';
-  // clearer than before: the live refracted underlay now provides the body,
-  // the tint just gives the glass its cool cast
-  const body = g.createLinearGradient(0, ty - fontPx * 0.6, 0, ty + fontPx * 0.6);
-  body.addColorStop(0, 'rgba(214, 244, 234, 0.13)');
-  body.addColorStop(0.55, 'rgba(148, 205, 194, 0.14)');
-  body.addColorStop(1, 'rgba(82, 142, 134, 0.2)');
+  // iridescent watery tint: the hue drifts subtly along the word, like light
+  // splitting through thin glass — kept translucent so the pond shows through
+  const body = g.createLinearGradient(0, 0, W, 0);
+  body.addColorStop(0, 'rgba(205, 244, 236, 0.16)');
+  body.addColorStop(0.3, 'rgba(186, 226, 246, 0.15)');
+  body.addColorStop(0.55, 'rgba(214, 240, 224, 0.14)');
+  body.addColorStop(0.8, 'rgba(192, 216, 250, 0.16)');
+  body.addColorStop(1, 'rgba(206, 246, 240, 0.17)');
   g.fillStyle = body;
   g.fillRect(0, 0, W, H);
   g.globalCompositeOperation = 'source-over';
@@ -100,8 +102,12 @@ export function createGlassName(text, displayFontPx) {
   ctx.drawImage(glyphs, 0, 0);
   ctx.font = font;
   ctx.textBaseline = 'middle';
-  ctx.strokeStyle = 'rgba(240, 255, 250, 0.6)';
-  ctx.lineWidth = Math.max(1.6, fontPx * 0.014);
+  // jewelry edge: a soft halo line under a crisp hairline
+  ctx.strokeStyle = 'rgba(220, 250, 244, 0.16)';
+  ctx.lineWidth = Math.max(3.5, fontPx * 0.03);
+  ctx.strokeText(text, tx, ty);
+  ctx.strokeStyle = 'rgba(245, 255, 252, 0.65)';
+  ctx.lineWidth = Math.max(1.4, fontPx * 0.011);
   ctx.strokeText(text, tx, ty);
 
   const sprite = new Sprite(Texture.from(c));
@@ -207,6 +213,35 @@ export function createGlassName(text, displayFontPx) {
     gl.ellipse(hx, hy, hr * 1.5, hr, -0.35, 0, Math.PI * 2);
     gl.fill();
   }
+  // tiny star sparkles along the strokes — they twinkle with the water light
+  // since they live on the caustic-driven glint layer
+  const sparkles = 7;
+  for (let i = 0; i < sparkles; i++) {
+    const sx = tx + ((i + 0.4) / sparkles) * textW + ((i * 37) % 23) - 11;
+    const sy = ty + ((i * 53) % 2 ? -1 : 1) * fontPx * (0.18 + ((i * 29) % 17) / 60);
+    const sr = fontPx * (0.045 + ((i * 41) % 13) / 400);
+    gl.strokeStyle = 'rgba(255,255,255,0.85)';
+    gl.lineWidth = Math.max(1.5, fontPx * 0.012);
+    gl.lineCap = 'round';
+    gl.beginPath();
+    gl.moveTo(sx - sr, sy);
+    gl.lineTo(sx + sr, sy);
+    gl.moveTo(sx, sy - sr);
+    gl.lineTo(sx, sy + sr);
+    gl.moveTo(sx - sr * 0.4, sy - sr * 0.4);
+    gl.lineTo(sx + sr * 0.4, sy + sr * 0.4);
+    gl.moveTo(sx + sr * 0.4, sy - sr * 0.4);
+    gl.lineTo(sx - sr * 0.4, sy + sr * 0.4);
+    gl.stroke();
+    const core = gl.createRadialGradient(sx, sy, 0, sx, sy, sr * 0.5);
+    core.addColorStop(0, 'rgba(255,255,255,0.95)');
+    core.addColorStop(1, 'rgba(255,255,255,0)');
+    gl.fillStyle = core;
+    gl.beginPath();
+    gl.arc(sx, sy, sr * 0.5, 0, Math.PI * 2);
+    gl.fill();
+  }
+
   const glint = new Sprite(Texture.from(glintCanvas));
   glint.scale.set(0.5);
   glint.mask = makeMask(container);
