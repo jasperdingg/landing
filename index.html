@@ -9,24 +9,27 @@
       html, body { margin: 0; height: 100%; overflow: hidden; background: #04160f; }
       #app, canvas { display: block; width: 100%; height: 100%; }
       canvas { touch-action: none; }
-      /* the name — top-left, elegant garamond over the pond */
+      /* the name — top-left, large ivory-to-gold garamond over the pond */
       #signature {
         position: fixed;
-        left: 34px;
-        top: 26px;
+        left: 40px;
+        top: 24px;
         font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
-        font-weight: 600;
-        font-size: clamp(1.7rem, 2.8vw, 2.5rem);
-        letter-spacing: 0.045em;
-        color: #f1ead8;
+        font-weight: 700;
+        font-size: clamp(2.4rem, 4.2vw, 3.8rem);
+        letter-spacing: 0.035em;
+        background: linear-gradient(168deg, #fdf9ee 20%, #efe3c2 55%, #d9be8a 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
         opacity: 0;
-        text-shadow: 0 2px 14px rgba(1, 20, 13, 0.95), 0 0 3px rgba(1, 20, 13, 0.85);
+        filter: drop-shadow(0 3px 16px rgba(1, 20, 13, 0.95)) drop-shadow(0 1px 3px rgba(1, 20, 13, 0.9));
         pointer-events: none;
         user-select: none;
         animation: signature-in 2s ease-out 0.7s forwards;
       }
       @keyframes signature-in {
-        to { opacity: 0.95; }
+        to { opacity: 0.98; }
       }
       /* real links for screen readers / SEO; visually the lily pads are the links */
       #sr-links {

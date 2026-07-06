@@ -1,4 +1,5 @@
 import '@fontsource/cormorant-garamond/600.css';
+import '@fontsource/cormorant-garamond/700.css';
 import { Application, Assets, Container, BlurFilter, Rectangle, Text } from 'pixi.js';
 import { config } from './config.js';
 import { createPondWater } from './scene/pondWater.js';

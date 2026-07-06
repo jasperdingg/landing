@@ -2,7 +2,7 @@
 // (separate from public/flowers/ so the flora manifest ignores them).
 // Each is a lily pad with a mark engraved into the leaf: octocat / in / @.
 // Run: node scripts/make-links.js
-import { createCanvas } from '@napi-rs/canvas';
+import { createCanvas, Path2D } from '@napi-rs/canvas';
 import { writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -83,18 +83,9 @@ function drawLinkPad(seed, drawMark) {
   }
   ctx.globalAlpha = 1;
 
-  // engraved mark: dark press + light face = carved into the leaf.
-  // Spans nearly the whole pad; slight down-left bias dodges the notch.
+  // the actual logo, covering the whole pad (clipped by the leaf edge)
   ctx.save();
-  ctx.translate(C - R * 0.06, C + R * 0.1);
-  ctx.globalAlpha = 0.5;
-  ctx.fillStyle = 'rgba(4, 26, 15, 1)';
-  ctx.save();
-  ctx.translate(0, 3);
-  drawMark(ctx);
-  ctx.restore();
-  ctx.globalAlpha = 0.62;
-  ctx.fillStyle = 'rgba(214, 240, 220, 1)';
+  ctx.translate(C, C);
   drawMark(ctx);
   ctx.restore();
 
@@ -126,35 +117,92 @@ function drawLinkPad(seed, drawMark) {
 
 // --- marks (drawn centred at origin) ---
 
-function markEmail(ctx) {
-  ctx.font = '700 430px Georgia, serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('@', 0, 24);
-}
-
-function markLinkedIn(ctx) {
-  ctx.font = '800 380px Arial, Helvetica, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('in', 0, 20);
-}
+// GitHub: the real octocat mark (official octicon path, 16x16 viewBox),
+// black roundel with the cat knocked out — scaled to span the pad.
+const GITHUB_PATH =
+  'M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 ' +
+  '0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 ' +
+  '1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 ' +
+  '0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 ' +
+  '2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 ' +
+  '3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z';
 
 function markGitHub(ctx) {
-  // simplified octocat-head silhouette: round head + two pointed ears
-  const r = 158;
+  const size = 560; // spans the pad; edges clip against the leaf
+  ctx.save();
+  ctx.translate(-size / 2, -size / 2);
+  ctx.scale(size / 16, size / 16);
+  ctx.fillStyle = '#181717';
+  ctx.fill(new Path2D(GITHUB_PATH));
+  ctx.restore();
+}
+
+// LinkedIn: blue roundel with the white "in".
+function markLinkedIn(ctx) {
+  const r = 285;
+  ctx.fillStyle = '#0a66c2';
   ctx.beginPath();
-  ctx.arc(0, 30, r, 0, Math.PI * 2);
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
   ctx.fill();
-  // ears: clear triangles rising well above the head
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 300px Arial, Helvetica, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('in', 0, 30);
+  // the dot of the i reads better with a touch more separation
+}
+
+// Gmail: the colored envelope M, spanning the pad.
+function markEmail(ctx) {
+  const W = 560;
+  const H = 420;
+  const bw = 126; // bar width
+  const top = -H / 2;
+  const bottom = H / 2;
+  const left = -W / 2;
+  const right = W / 2;
+  const valley = top + H * 0.62;
+  const innerValley = top + H * 0.34;
+
+  // left bar (blue) and right bar (green)
+  const bar = (x, color) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.roundRect(x, top, bw, H, 26);
+    ctx.fill();
+  };
+  bar(left, '#4285f4');
+  bar(right - bw, '#34a853');
+
+  // dark-red cap sloping across the top of the blue bar
+  ctx.fillStyle = '#c5221f';
   ctx.beginPath();
-  ctx.moveTo(-r * 0.88, 30 - r * 0.38);
-  ctx.lineTo(-r * 0.72, 30 - r * 1.34);
-  ctx.lineTo(-r * 0.18, 30 - r * 0.94);
+  ctx.moveTo(left, top);
+  ctx.lineTo(left + bw, top);
+  ctx.lineTo(left + bw, top + 64);
+  ctx.lineTo(left, top + 170);
   ctx.closePath();
-  ctx.moveTo(r * 0.88, 30 - r * 0.38);
-  ctx.lineTo(r * 0.72, 30 - r * 1.34);
-  ctx.lineTo(r * 0.18, 30 - r * 0.94);
+  ctx.fill();
+
+  // yellow cap sloping across the top of the green bar
+  ctx.fillStyle = '#fbbc04';
+  ctx.beginPath();
+  ctx.moveTo(right - bw, top);
+  ctx.lineTo(right, top);
+  ctx.lineTo(right, top + 170);
+  ctx.lineTo(right - bw, top + 64);
+  ctx.closePath();
+  ctx.fill();
+
+  // red chevron over everything
+  ctx.fillStyle = '#ea4335';
+  ctx.beginPath();
+  ctx.moveTo(left, top);
+  ctx.lineTo(0, valley);
+  ctx.lineTo(right, top);
+  ctx.lineTo(right - bw, top);
+  ctx.lineTo(0, innerValley);
+  ctx.lineTo(left + bw, top);
   ctx.closePath();
   ctx.fill();
 }
