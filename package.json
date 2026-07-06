@@ -19,6 +19,7 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@fontsource/baloo-2": "^5.2.7",
     "@fontsource/cormorant-garamond": "^5.2.11",
     "pixi-filters": "^6.1.5",
     "pixi.js": "^8.19.0"

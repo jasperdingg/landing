@@ -1,126 +1,143 @@
-import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
+import { Container, Sprite, Texture } from 'pixi.js';
 import { BackdropBlurFilter } from 'pixi-filters';
 
-// Apple-style liquid glass: a floating pill of real frosted glass.
-// The pond genuinely refracts through it (backdrop blur), the rim catches
-// light top-left and shades bottom-right (edge lensing), a specular streak
-// sweeps slowly across, and the whole plate lives inside the displaced
-// world so ripples bend it. Returns { container, streak, width, height }.
-export function createGlassName(text, fontPx) {
-  const label = new Text({
-    text,
-    style: {
-      fontFamily: "'Cormorant Garamond', Georgia, serif",
-      fontStyle: 'italic',
-      fontWeight: '700',
-      fontSize: fontPx,
-      fill: 0xfbfffd,
-      dropShadow: { alpha: 0.55, blur: 4, color: 0x03231a, distance: 2, angle: Math.PI / 2 },
-    },
-  });
+// The name as 3D glass type: bulbous rounded letters rendered with a real
+// bevel pipeline — translucent tinted interior, bright top-inner bevel,
+// dark bottom-inner shading, round specular hotspots, a fine bright edge
+// and a pooled shadow. A backdrop-blur filter frosts the pond through the
+// translucent letter bodies, and the sprite lives inside the displaced
+// world so ripples bend the glass.
 
-  const padX = fontPx * 0.52;
-  const padY = fontPx * 0.16;
-  const W = Math.ceil(label.width + padX * 2);
-  const H = Math.ceil(label.height + padY * 2);
-  const R = H / 2; // full pill
+function textMask(text, font, W, H, tx, ty) {
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d');
+  ctx.font = font;
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(text, tx, ty);
+  return c;
+}
+
+// band = mask minus (mask shifted by dx,dy): a contour-hugging edge strip
+function band(mask, dx, dy) {
+  const c = document.createElement('canvas');
+  c.width = mask.width;
+  c.height = mask.height;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(mask, 0, 0);
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.drawImage(mask, dx, dy);
+  return c;
+}
+
+export function createGlassName(text, fontPx) {
+  const font = `800 ${fontPx}px 'Baloo 2', 'Arial Rounded MT Bold', 'Segoe UI', sans-serif`;
+  const measure = document.createElement('canvas').getContext('2d');
+  measure.font = font;
+  const textW = Math.ceil(measure.measureText(text).width);
+  const pad = Math.ceil(fontPx * 0.5);
+  const W = textW + pad * 2;
+  const H = Math.ceil(fontPx * 1.6) + pad;
+  const tx = pad;
+  const ty = H / 2;
+  const t = Math.max(3, fontPx * 0.09); // bevel thickness
+
+  const mask = textMask(text, font, W, H, tx, ty);
+
+  // glyph layer: everything here is clipped back to the letterforms at the end
+  const glyphs = document.createElement('canvas');
+  glyphs.width = W;
+  glyphs.height = H;
+  const g = glyphs.getContext('2d');
+
+  // 1) translucent glass interior — cool aqua, denser toward the bottom
+  g.drawImage(mask, 0, 0);
+  g.globalCompositeOperation = 'source-in';
+  const body = g.createLinearGradient(0, ty - fontPx * 0.6, 0, ty + fontPx * 0.6);
+  body.addColorStop(0, 'rgba(214, 244, 234, 0.44)');
+  body.addColorStop(0.55, 'rgba(148, 205, 194, 0.52)');
+  body.addColorStop(1, 'rgba(82, 142, 134, 0.66)');
+  g.fillStyle = body;
+  g.fillRect(0, 0, W, H);
+  g.globalCompositeOperation = 'source-over';
+
+  // 2) dark bottom-inner shading (glass thickness gathering light)
+  g.filter = `blur(${t * 0.7}px)`;
+  g.globalAlpha = 0.78;
+  g.drawImage(tint(band(mask, 0, -t), '#06291f'), 0, 0);
+  // 3) broad soft top light entering the glass
+  g.globalAlpha = 0.4;
+  g.filter = `blur(${t * 1.6}px)`;
+  g.drawImage(tint(band(mask, 0, t * 2.4), '#ffffff'), 0, 0);
+  // 4) crisp top-inner bevel highlight
+  g.globalAlpha = 0.95;
+  g.filter = `blur(${Math.max(1, t * 0.35)}px)`;
+  g.drawImage(tint(band(mask, 0, t), '#ffffff'), 0, 0);
+  // 5) side accent (light also grazes the left of each stroke)
+  g.globalAlpha = 0.35;
+  g.filter = `blur(${t * 0.6}px)`;
+  g.drawImage(tint(band(mask, t * 0.9, 0), '#ffffff'), 0, 0);
+  g.filter = 'none';
+  g.globalAlpha = 1;
+
+  // 6) round specular hotspots along the upper halves (molded-glass shine)
+  const hotspots = 6;
+  for (let i = 0; i < hotspots; i++) {
+    const hx = tx + ((i + 0.5) / hotspots) * textW + ((i % 2) - 0.5) * fontPx * 0.14;
+    const hy = ty - fontPx * (0.24 + (i % 3) * 0.06);
+    const hr = fontPx * (0.1 + (i % 2) * 0.05);
+    const hs = g.createRadialGradient(hx, hy, 0, hx, hy, hr);
+    hs.addColorStop(0, 'rgba(255,255,255,0.95)');
+    hs.addColorStop(0.55, 'rgba(255,255,255,0.35)');
+    hs.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = hs;
+    g.beginPath();
+    g.ellipse(hx, hy, hr * 1.5, hr, -0.35, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  // clip everything back to the letterforms
+  g.globalCompositeOperation = 'destination-in';
+  g.drawImage(mask, 0, 0);
+  g.globalCompositeOperation = 'source-over';
+
+  // final assembly: pooled shadow beneath, glyphs, fine bright edge
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H + 14;
+  const ctx = c.getContext('2d');
+  ctx.save();
+  ctx.filter = 'blur(9px)';
+  ctx.globalAlpha = 0.55;
+  ctx.drawImage(tint(mask, '#01140d'), 0, 10);
+  ctx.restore();
+  ctx.drawImage(glyphs, 0, 0);
+  ctx.font = font;
+  ctx.textBaseline = 'middle';
+  ctx.strokeStyle = 'rgba(240, 255, 250, 0.6)';
+  ctx.lineWidth = Math.max(1.2, fontPx * 0.014);
+  ctx.strokeText(text, tx, ty);
+
+  const sprite = new Sprite(Texture.from(c));
+  // frost the pond through the translucent letter bodies
+  sprite.filters = [new BackdropBlurFilter({ strength: 7, quality: 3 })];
 
   const container = new Container();
+  container.addChild(sprite);
+  return { container, width: W, height: H };
+}
 
-  // soft drop shadow pooling beneath the plate
-  const shadowCanvas = document.createElement('canvas');
-  shadowCanvas.width = W + 80;
-  shadowCanvas.height = H + 80;
-  {
-    const sctx = shadowCanvas.getContext('2d');
-    sctx.filter = 'blur(16px)';
-    sctx.fillStyle = 'rgba(1, 20, 13, 0.55)';
-    sctx.beginPath();
-    sctx.roundRect(40, 46, W, H, R);
-    sctx.fill();
-  }
-  const shadow = new Sprite(Texture.from(shadowCanvas));
-  shadow.x = -40;
-  shadow.y = -40;
-  container.addChild(shadow);
-
-  // the glass itself: the pond refracts through this frosted layer
-  const frost = new Graphics().roundRect(0, 0, W, H, R).fill({ color: 0xffffff, alpha: 0.1 });
-  frost.filters = [new BackdropBlurFilter({ strength: 12, quality: 4 })];
-  container.addChild(frost);
-
-  // cool interior tint + gentle top-light gradient (canvas for smoothness)
-  const innerCanvas = document.createElement('canvas');
-  innerCanvas.width = W;
-  innerCanvas.height = H;
-  {
-    const ictx = innerCanvas.getContext('2d');
-    ictx.beginPath();
-    ictx.roundRect(0, 0, W, H, R);
-    ictx.clip();
-    const g = ictx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, 'rgba(255,255,255,0.22)');
-    g.addColorStop(0.35, 'rgba(220,244,236,0.07)');
-    g.addColorStop(1, 'rgba(160,215,200,0.05)');
-    ictx.fillStyle = g;
-    ictx.fillRect(0, 0, W, H);
-  }
-  container.addChild(new Sprite(Texture.from(innerCanvas)));
-
-  // edge lensing: bright rim from the top-left light, dark seat at bottom-right
-  const rimCanvas = document.createElement('canvas');
-  rimCanvas.width = W;
-  rimCanvas.height = H;
-  {
-    const rctx = rimCanvas.getContext('2d');
-    const bright = rctx.createLinearGradient(0, 0, W * 0.7, H * 1.4);
-    bright.addColorStop(0, 'rgba(255,255,255,0.9)');
-    bright.addColorStop(0.45, 'rgba(255,255,255,0.18)');
-    bright.addColorStop(1, 'rgba(255,255,255,0)');
-    rctx.strokeStyle = bright;
-    rctx.lineWidth = 2.2;
-    rctx.beginPath();
-    rctx.roundRect(1.2, 1.2, W - 2.4, H - 2.4, R - 1.2);
-    rctx.stroke();
-    const dark = rctx.createLinearGradient(W, H, W * 0.3, H * -0.4);
-    dark.addColorStop(0, 'rgba(2, 30, 20, 0.45)');
-    dark.addColorStop(0.5, 'rgba(2, 30, 20, 0)');
-    rctx.strokeStyle = dark;
-    rctx.lineWidth = 1.6;
-    rctx.beginPath();
-    rctx.roundRect(1.5, 1.5, W - 3, H - 3, R - 1.5);
-    rctx.stroke();
-  }
-  container.addChild(new Sprite(Texture.from(rimCanvas)));
-
-  // specular streak that sweeps slowly across the glass
-  const streakCanvas = document.createElement('canvas');
-  const SW = Math.ceil(W * 0.36);
-  streakCanvas.width = SW;
-  streakCanvas.height = H;
-  {
-    const stx = streakCanvas.getContext('2d');
-    const g = stx.createLinearGradient(0, 0, SW, 0);
-    g.addColorStop(0, 'rgba(255,255,255,0)');
-    g.addColorStop(0.42, 'rgba(255,255,255,0.34)');
-    g.addColorStop(0.5, 'rgba(255,255,255,0.5)');
-    g.addColorStop(0.58, 'rgba(255,255,255,0.34)');
-    g.addColorStop(1, 'rgba(255,255,255,0)');
-    stx.fillStyle = g;
-    stx.setTransform(1, 0, -0.35, 1, SW * 0.18, 0); // slanted band
-    stx.fillRect(-SW, 0, SW * 3, H);
-  }
-  const streak = new Sprite(Texture.from(streakCanvas));
-  streak.alpha = 0.55;
-  const streakMask = new Graphics().roundRect(0, 0, W, H, R).fill(0xffffff);
-  streak.mask = streakMask;
-  container.addChild(streakMask);
-  container.addChild(streak);
-
-  // the name, crisp on the glass
-  label.x = padX;
-  label.y = padY;
-  container.addChild(label);
-
-  return { container, streak, width: W, height: H };
+// paint a mask-shaped canvas in a solid colour
+function tint(maskCanvas, color) {
+  const c = document.createElement('canvas');
+  c.width = maskCanvas.width;
+  c.height = maskCanvas.height;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(maskCanvas, 0, 0);
+  ctx.globalCompositeOperation = 'source-in';
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, c.width, c.height);
+  return c;
 }

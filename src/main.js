@@ -1,5 +1,6 @@
 import '@fontsource/cormorant-garamond/600.css';
 import '@fontsource/cormorant-garamond/700.css';
+import '@fontsource/baloo-2/800.css';
 import { Application, Assets, Container, BlurFilter, Rectangle, Text } from 'pixi.js';
 import { config } from './config.js';
 import { createPondWater } from './scene/pondWater.js';
@@ -336,14 +337,11 @@ if (motionOn) {
         b.y -= sep.y * dtSec;
       }
     }
-    // liquid glass: slow float, sweeping specular, gentle lift on hover
+    // glass name: slow float + gentle lift on hover
     glassName.container.y = glassNameBaseY + Math.sin(elapsed * 0.7) * 3;
-    const sweepSpan = glassName.width + glassName.streak.width;
-    glassName.streak.x = -glassName.streak.width + ((elapsed * 55) % (sweepSpan * 1.8));
     const glassTargetScale = glassHovered ? 1.02 : 1;
     const gs = glassName.container.scale.x + (glassTargetScale - glassName.container.scale.x) * Math.min(1, 8 * dtSec);
     glassName.container.scale.set(gs);
-    glassName.streak.alpha += ((glassHovered ? 0.85 : 0.55) - glassName.streak.alpha) * Math.min(1, 6 * dtSec);
     for (const o of linkObjs) {
       positionLinkLabel(o);
       o.label.alpha += ((o.hovered ? 1 : 0) - o.label.alpha) * Math.min(1, 9 * dtSec);
