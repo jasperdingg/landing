@@ -238,6 +238,119 @@ function drawLilyPad(rng) {
   return canvas;
 }
 
+// ------------------------------------------------- rimmed lily pads (variant)
+// A slightly different pad: rounder, narrower notch, an upturned lip — a
+// bright rim band with an inner seat shadow — finer double veins and a
+// gentle colour blush toward the rim. Palette per variant.
+
+function drawRimPad(seed, pal) {
+  const canvas = createCanvas(SIZE, SIZE);
+  const ctx = canvas.getContext('2d');
+  const rng = mulberry32(seed);
+  const R = SIZE * lerp(0.43, 0.465, rng());
+
+  const notchAngle = rng() * Math.PI * 2;
+  const notchHalf = (lerp(7, 12, rng()) * Math.PI) / 180; // narrower slit
+  const p1 = rng() * Math.PI * 2;
+  const steps = 150;
+  const padRadius = (a) => R * (1 + 0.016 * Math.sin(a * 7 + p1)); // rounder
+  const padPath = () => {
+    ctx.beginPath();
+    ctx.moveTo(C, C);
+    for (let i = 0; i <= steps; i++) {
+      const a = notchAngle + notchHalf + (i / steps) * (Math.PI * 2 - 2 * notchHalf);
+      const r = padRadius(a);
+      ctx.lineTo(C + Math.cos(a) * r, C + Math.sin(a) * r);
+    }
+    ctx.closePath();
+  };
+
+  // base: centre light, blushing toward the rim colour
+  padPath();
+  const g = ctx.createRadialGradient(C, C, R * 0.05, C, C, R);
+  g.addColorStop(0, hsl(pal.hue, pal.sat, pal.light + 0.13));
+  g.addColorStop(0.74, hsl(pal.hue, pal.sat + 0.05, pal.light));
+  g.addColorStop(0.92, hsl(pal.blushHue, pal.sat + 0.08, pal.light));
+  g.addColorStop(1, hsl(pal.blushHue, pal.sat + 0.1, pal.light - 0.07));
+  ctx.fillStyle = g;
+  ctx.fill();
+
+  ctx.save();
+  padPath();
+  ctx.clip();
+
+  // fine double veins radiating from the centre
+  const veins = Math.round(lerp(18, 24, rng()));
+  ctx.strokeStyle = hsl(pal.hue - 8, pal.sat + 0.05, pal.light + 0.24);
+  for (let i = 0; i < veins; i++) {
+    const a = notchAngle + notchHalf + ((i + 0.5) / veins) * (Math.PI * 2 - 2 * notchHalf);
+    const endR = padRadius(a) * 0.84; // veins stop at the rim seat
+    for (const off of [-0.008, 0.008]) {
+      ctx.globalAlpha = lerp(0.2, 0.34, rng());
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(C, C);
+      ctx.quadraticCurveTo(
+        C + Math.cos(a + off * 6) * endR * 0.5,
+        C + Math.sin(a + off * 6) * endR * 0.5,
+        C + Math.cos(a + off) * endR,
+        C + Math.sin(a + off) * endR,
+      );
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  // a few soft blotches, kept inside the rim
+  for (let i = 0; i < 7; i++) {
+    const a = rng() * Math.PI * 2;
+    const rr = Math.sqrt(rng()) * R * 0.7;
+    const x = C + Math.cos(a) * rr;
+    const y = C + Math.sin(a) * rr;
+    const br = R * lerp(0.05, 0.13, rng());
+    const blotch = ctx.createRadialGradient(x, y, 0, x, y, br);
+    blotch.addColorStop(0, hsl(pal.hue + 8, pal.sat, pal.light - 0.1, 0.4));
+    blotch.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = blotch;
+    ctx.beginPath();
+    ctx.arc(x, y, br, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // the upturned lip: inner seat shadow at 0.84R, bright rim band to the edge
+  const seat = ctx.createRadialGradient(C, C, R * 0.78, C, C, R * 0.88);
+  seat.addColorStop(0, 'rgba(0,0,0,0)');
+  seat.addColorStop(0.85, 'rgba(2, 22, 14, 0.4)');
+  seat.addColorStop(1, 'rgba(2, 22, 14, 0.12)');
+  ctx.fillStyle = seat;
+  ctx.fillRect(0, 0, SIZE, SIZE);
+  const lip = ctx.createRadialGradient(C, C, R * 0.86, C, C, R);
+  lip.addColorStop(0, hsl(pal.blushHue, pal.sat + 0.06, pal.light + 0.16, 0)); // inner circle stays clear
+  lip.addColorStop(0.18, hsl(pal.blushHue, pal.sat + 0.06, pal.light + 0.16, 0.6));
+  lip.addColorStop(0.6, hsl(pal.blushHue, pal.sat + 0.02, pal.light + 0.08, 0.35));
+  lip.addColorStop(1, hsl(pal.blushHue, pal.sat + 0.08, pal.light - 0.06, 0.5));
+  ctx.fillStyle = lip;
+  ctx.fillRect(0, 0, SIZE, SIZE);
+
+  // soft top-left sheen
+  const sheen = ctx.createRadialGradient(C - R * 0.45, C - R * 0.5, 0, C - R * 0.45, C - R * 0.5, R * 1.1);
+  sheen.addColorStop(0, 'rgba(255,255,255,0.09)');
+  sheen.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(0, 0, SIZE, SIZE);
+  ctx.restore();
+
+  // crisp edge
+  padPath();
+  ctx.strokeStyle = hsl(pal.blushHue + 4, pal.sat + 0.1, pal.light - 0.14);
+  ctx.globalAlpha = 0.55;
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+
+  return canvas;
+}
+
 // -------------------------------------------------------------- water lilies
 
 function lilyPetal(ctx, len, w, base, tip, edgeAlpha) {
@@ -490,6 +603,11 @@ function drawHyacinth(rng) {
 for (let i = 0; i < 7; i++) {
   save(drawLilyPad(mulberry32(1200 + i * 97)), `lilypad-${i + 1}.png`);
 }
+
+// Three rimmed-pad variants — green-bronze, red-blushed, purple-tinged teal.
+save(drawRimPad(2101, { hue: 128, sat: 0.34, light: 0.3, blushHue: 68 }), 'rimpad-bronze.png');
+save(drawRimPad(2102, { hue: 138, sat: 0.32, light: 0.29, blushHue: 10 }), 'rimpad-red.png');
+save(drawRimPad(2103, { hue: 166, sat: 0.3, light: 0.28, blushHue: 305 }), 'rimpad-plum.png');
 
 // Three water lilies — cream-white, dusk-pink, pale golden lotus.
 save(
