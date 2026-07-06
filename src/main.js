@@ -1,7 +1,7 @@
 import '@fontsource/cormorant-garamond/600.css';
 import '@fontsource/cormorant-garamond/700.css';
 import '@fontsource/baloo-2/800.css';
-import { Application, Assets, Container, BlurFilter, Rectangle, Text } from 'pixi.js';
+import { Application, Assets, Container, BlurFilter, Matrix, Rectangle, RenderTexture, Text } from 'pixi.js';
 import { config } from './config.js';
 import { createPondWater } from './scene/pondWater.js';
 import { createVignette } from './scene/vignette.js';
@@ -169,10 +169,40 @@ glassName.container.x = 38;
 glassName.container.y = glassNameBaseY;
 glassName.container.pivot.set(0, 0);
 let glassHovered = false;
+let glassJVel = 0; // jelly spring velocity — Liquid Glass flexes like gel
 glassName.container.eventMode = 'static';
-glassName.container.on('pointerover', () => { glassHovered = true; });
-glassName.container.on('pointerout', () => { glassHovered = false; });
+glassName.container.on('pointerover', () => { glassHovered = true; glassJVel += 0.25; });
+glassName.container.on('pointerout', () => { glassHovered = false; glassJVel -= 0.15; });
+glassName.container.on('pointertap', () => {
+  glassJVel -= 0.9; // squash, then the spring overshoots — gel press
+  ripples.push(spawnRipple(glassName.container.x + glassName.width / 2, glassName.container.y + glassName.height / 2, config));
+});
 world.addChild(glassName.container);
+
+// live refraction capture: the scene behind the name, re-rendered each frame
+// into the glass underlay (the glass is hidden during capture to avoid
+// recursion, and the world's ripple filters are bypassed — the glass adds
+// its own lensing via the letterform normal map)
+const UPAD = 50;
+const underRT = RenderTexture.create({
+  width: Math.ceil(glassName.width + UPAD * 2),
+  height: Math.ceil(glassName.height + UPAD * 2),
+});
+glassName.underlay.texture = underRT;
+glassName.underlay.x = -UPAD;
+glassName.underlay.y = -UPAD;
+const capMatrix = new Matrix();
+function captureUnderGlass() {
+  glassName.container.visible = false;
+  const savedFilters = world.filters;
+  world.filters = null;
+  capMatrix.tx = -(glassName.container.x - UPAD);
+  capMatrix.ty = -(glassName.container.y - UPAD);
+  app.renderer.render({ container: world, target: underRT, transform: capMatrix, clear: true });
+  world.filters = savedFilters;
+  glassName.container.visible = true;
+}
+captureUnderGlass(); // once immediately so reduced-motion still gets glass
 
 flowerLayers.forEach((layer, depth) => {
   const b = config.flowers.blurByDepth[depth];
@@ -336,12 +366,17 @@ if (motionOn) {
         b.y -= sep.y * dtSec;
       }
     }
-    // glass name: slow float, gentle lift on hover, and living light —
-    // the glints track the cursor like glass catching a moving light source
+    // liquid glass: refresh the refracted scene behind the letters
+    captureUnderGlass();
+    // jelly spring — the glass flexes and overshoots like gel (Liquid Glass)
     glassName.container.y = glassNameBaseY + Math.sin(elapsed * 0.7) * 3;
-    const glassTargetScale = glassHovered ? 1.02 : 1;
-    const gs = glassName.container.scale.x + (glassTargetScale - glassName.container.scale.x) * Math.min(1, 8 * dtSec);
-    glassName.container.scale.set(gs);
+    {
+      const jTarget = glassHovered ? 1.035 : 1;
+      glassJVel += (jTarget - glassName.container.scale.x) * 130 * dtSec;
+      glassJVel *= Math.max(0, 1 - 7 * dtSec);
+      const js = glassName.container.scale.x + glassJVel * dtSec;
+      glassName.container.scale.set(js, js * (1 - glassJVel * 0.06)); // squash/stretch
+    }
     {
       const ncx = glassName.container.x + glassName.width / 2;
       const ncy = glassName.container.y + glassName.height / 2;
