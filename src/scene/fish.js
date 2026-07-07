@@ -1,7 +1,7 @@
 import { Assets, Container, Sprite } from 'pixi.js';
 import { createShadowTexture } from './shadows.js';
 
-const VARIANTS = ['goldfish', 'shubunkin', 'benigoi', 'karasu'];
+const VARIANTS = ['goldfish', 'shubunkin', 'benigoi', 'karasu', 'midnight', 'umbra'];
 
 // Loads every fish variant whose body+tail both exist. Returns a map of
 // variant -> { body, tail }, or null if none loaded (scene runs fishless).

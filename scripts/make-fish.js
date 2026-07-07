@@ -477,6 +477,46 @@ const KARASU = {
   tailSpeckle: null,
 };
 
+// Midnight: a deep indigo koi — blue-black body with steel-blue scale
+// glint, the second of the deep shoal.
+const MIDNIGHT = {
+  edge: '#0e1424', baseDim: '#1c2842', baseLight: '#31466c',
+  patches: [
+    { dx: -24, t: 0.12, r: 68, fill: 'rgba(20,30,54,0.8)', rim: 'rgba(10,16,30,1)', mottle: 'rgba(14,22,40,0.55)' },
+    { dx: 42, t: 0.4, r: 58, fill: 'rgba(24,34,58,0.75)', rim: 'rgba(12,18,34,1)', mottle: 'rgba(16,24,44,0.5)' },
+    { dx: -34, t: 0.66, r: 50, fill: 'rgba(18,28,50,0.78)', rim: 'rgba(9,15,28,1)', mottle: 'rgba(13,20,38,0.5)' },
+  ],
+  speckleColor: null,
+  line: 'rgba(8,14,26,1)',
+  scale: 'rgba(120,150,190,1)',
+  dorsal: 'rgba(20,30,54,0.6)', dorsalFade: 'rgba(20,30,54,0.06)',
+  shade: 'rgba(0,0,4,0.4)',
+  outline: 'rgba(6,10,20,0.6)',
+  finBase: 'rgba(44,60,92,0.9)', finMid: 'rgba(66,86,124,0.45)', finTip: 'rgba(100,124,164,0.08)', finRay: 'rgba(16,24,44,0.5)',
+  tailBase: 'rgba(46,62,96,A)', tailMid: 'rgba(68,88,128,A)', tailTip: 'rgba(104,130,170,A)', tailRay: 'rgba(18,26,46,1)',
+  tailSpeckle: null,
+};
+
+// Umbra: a dark bronze chagoi — muted warm brown body, tan scale glint,
+// the third of the deep shoal.
+const UMBRA = {
+  edge: '#1c1408', baseDim: '#332612', baseLight: '#544122',
+  patches: [
+    { dx: -24, t: 0.12, r: 68, fill: 'rgba(48,34,14,0.8)', rim: 'rgba(28,20,8,1)', mottle: 'rgba(36,26,12,0.55)' },
+    { dx: 42, t: 0.4, r: 58, fill: 'rgba(52,38,16,0.75)', rim: 'rgba(30,22,9,1)', mottle: 'rgba(40,28,13,0.5)' },
+    { dx: -34, t: 0.66, r: 50, fill: 'rgba(46,32,13,0.78)', rim: 'rgba(26,18,7,1)', mottle: 'rgba(34,24,11,0.5)' },
+  ],
+  speckleColor: null,
+  line: 'rgba(24,16,6,1)',
+  scale: 'rgba(150,120,70,1)',
+  dorsal: 'rgba(48,34,14,0.6)', dorsalFade: 'rgba(48,34,14,0.06)',
+  shade: 'rgba(6,3,0,0.4)',
+  outline: 'rgba(18,12,5,0.6)',
+  finBase: 'rgba(74,58,30,0.9)', finMid: 'rgba(102,82,46,0.45)', finTip: 'rgba(134,110,68,0.08)', finRay: 'rgba(28,20,9,0.5)',
+  tailBase: 'rgba(78,60,32,A)', tailMid: 'rgba(106,84,48,A)', tailTip: 'rgba(138,114,72,A)', tailRay: 'rgba(30,22,10,1)',
+  tailSpeckle: null,
+};
+
 save(drawBody(90, GOLD), 'goldfish-body.png');
 save(drawTail(91, GOLD), 'goldfish-tail.png');
 save(drawBody(140, SHUBUNKIN), 'shubunkin-body.png');
@@ -485,3 +525,7 @@ save(drawBody(210, BENIGOI), 'benigoi-body.png');
 save(drawTail(211, BENIGOI), 'benigoi-tail.png');
 save(drawBody(310, KARASU), 'karasu-body.png');
 save(drawTail(311, KARASU), 'karasu-tail.png');
+save(drawBody(340, MIDNIGHT), 'midnight-body.png');
+save(drawTail(341, MIDNIGHT), 'midnight-tail.png');
+save(drawBody(370, UMBRA), 'umbra-body.png');
+save(drawTail(371, UMBRA), 'umbra-tail.png');

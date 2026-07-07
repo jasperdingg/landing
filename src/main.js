@@ -151,17 +151,19 @@ if (fishTextures) {
 // dark, under every pad and even the drifting motes. Too deep to touch the
 // surface: they spawn no ripples and never push the flora around.
 const deepFishes = [];
-if (fishTextures?.karasu) {
+if (fishTextures) {
   const deepCfg = { ...config, fish: { ...config.fish, ...config.deepFish } };
+  // three deep koi, each its own dark colourway
   const defs = [
-    { seed: 133, delay: 6, sizeScale: 1 },
-    { seed: 167, delay: 15, sizeScale: 0.84 },
-    { seed: 201, delay: 26, sizeScale: 0.92 },
+    { variant: 'karasu', seed: 133, delay: 6, sizeScale: 1 },
+    { variant: 'midnight', seed: 167, delay: 15, sizeScale: 0.84 },
+    { variant: 'umbra', seed: 201, delay: 26, sizeScale: 0.92 },
   ];
   for (const d of defs) {
+    if (!fishTextures[d.variant]) continue;
     const state = createFishState();
     state.timer = d.delay;
-    const sprites = createFish(fishTextures.karasu, deepCfg, d.sizeScale);
+    const sprites = createFish(fishTextures[d.variant], deepCfg, d.sizeScale);
     sprites.container.filters = [new BlurFilter({ strength: config.deepFish.blur })];
     world.addChildAt(sprites.container, world.getChildIndex(particles.container));
     deepFishes.push({ state, sprites, rand: mulberry32(d.seed), cfg: deepCfg });
