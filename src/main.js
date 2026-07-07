@@ -188,30 +188,95 @@ glassName.container.on('pointertap', () => {
 });
 world.addChild(glassName.container);
 
-// live refraction capture: the scene behind the name, re-rendered each frame
-// into the glass underlay (the glass is hidden during capture to avoid
-// recursion, and the world's ripple filters are bypassed — the glass adds
-// its own lensing via the letterform normal map)
+// smaller glass sub-line — the location, same script font and glass
+// treatment, left-aligned under the name
+const cityFontPx = Math.round(nameFontPx * 0.3);
+const cityGlass = createGlassName('San Ramon, California', cityFontPx);
+// align its text's left edge with the name's (both have a ~fontPx*0.5 inset)
+cityGlass.container.x = Math.round(38 + 0.5 * (nameFontPx - cityFontPx));
+const cityBaseY = Math.round(glassNameBaseY + nameFontPx * 1.54);
+cityGlass.container.y = cityBaseY;
+world.addChild(cityGlass.container);
+
+// live refraction capture: the scene behind each plate, re-rendered every
+// frame into that plate's underlay (the plates are hidden during capture to
+// avoid recursion, and the world's ripple filters are bypassed — the glass
+// adds its own lensing via the letterform normal map)
 const UPAD = 50;
-const underRT = RenderTexture.create({
-  width: Math.ceil(glassName.width + UPAD * 2),
-  height: Math.ceil(glassName.height + UPAD * 2),
-});
-glassName.underlay.texture = underRT;
-glassName.underlay.x = -UPAD;
-glassName.underlay.y = -UPAD;
+const glassPlates = [glassName, cityGlass];
+for (const g of glassPlates) {
+  g.underRT = RenderTexture.create({
+    width: Math.ceil(g.width + UPAD * 2),
+    height: Math.ceil(g.height + UPAD * 2),
+  });
+  g.underlay.texture = g.underRT;
+  g.underlay.x = -UPAD;
+  g.underlay.y = -UPAD;
+}
 const capMatrix = new Matrix();
-function captureUnderGlass() {
-  glassName.container.visible = false;
+function captureGlass(g) {
+  for (const p of glassPlates) p.container.visible = false;
   const savedFilters = world.filters;
   world.filters = null;
-  capMatrix.tx = -(glassName.container.x - UPAD);
-  capMatrix.ty = -(glassName.container.y - UPAD);
-  app.renderer.render({ container: world, target: underRT, transform: capMatrix, clear: true });
+  capMatrix.tx = -(g.container.x - UPAD);
+  capMatrix.ty = -(g.container.y - UPAD);
+  app.renderer.render({ container: world, target: g.underRT, transform: capMatrix, clear: true });
   world.filters = savedFilters;
-  glassName.container.visible = true;
+  for (const p of glassPlates) p.container.visible = true;
 }
-captureUnderGlass(); // once immediately so reduced-motion still gets glass
+function captureAllGlass() { for (const g of glassPlates) captureGlass(g); }
+
+// the water lights each glass plate: the glint tracks the cursor + caustics,
+// env reflections slide, bevel edges twinkle and a streak periodically sweeps
+function updateGlassLight(g, dtSec, { rotate = true } = {}) {
+  const ncx = g.container.x + g.width / 2;
+  const ncy = g.container.y + g.height / 2;
+  const dxn = pointer.active ? Math.max(-1, Math.min(1, (pointer.x - ncx) / 420)) : Math.sin(elapsed * 0.35) * 0.5;
+  const dyn = pointer.active ? Math.max(-1, Math.min(1, (pointer.y - ncy) / 320)) : Math.cos(elapsed * 0.28) * 0.4;
+  const ease = Math.min(1, 5 * dtSec);
+  // sample the pond's actual caustic field under left / middle / right
+  const sw = app.screen.width;
+  const sh = app.screen.height;
+  const cL = causticAt((ncx - g.width * 0.4) / sw, ncy / sh, elapsed, config);
+  const cM = causticAt(ncx / sw, ncy / sh, elapsed, config);
+  const cR = causticAt((ncx + g.width * 0.4) / sw, ncy / sh, elapsed, config);
+  const caustic = (cL + cM + cR) / 3;
+  const causticBias = cR - cL; // light leans toward the brighter water
+  // ripples passing beneath the plate flare the glass
+  let rippleFlare = 0;
+  for (const r of ripples) {
+    const ringDist = Math.abs(Math.hypot(r.x - ncx, r.y - ncy) - rippleRadius(r, config));
+    if (ringDist < config.ripples.ring.thickness * 2.2) {
+      rippleFlare = Math.max(rippleFlare, rippleAlpha(r, config) * 0.5);
+    }
+  }
+  g.glint.x += ((dxn + causticBias * 1.6) * g.width * 0.075 - g.glint.x) * ease;
+  g.glint.y += (dyn * g.height * 0.11 - g.glint.y) * ease;
+  const dist = pointer.active ? Math.hypot(pointer.x - ncx, pointer.y - ncy) : 9999;
+  const glow = dist < 420 ? 1 - dist / 420 : 0;
+  const lightTarget = Math.min(0.85, 0.34 + glow * 0.22 + caustic * 1.1 + rippleFlare);
+  g.glint.alpha += (lightTarget - g.glint.alpha) * Math.min(1, 7 * dtSec);
+  if (rotate) g.container.rotation += (dxn * 0.012 - g.container.rotation) * ease;
+  // environment reflections slide across the glass (drift + cursor parallax)
+  g.env.tilePosition.x = -elapsed * 7 - dxn * 42;
+  g.env.tilePosition.y = -elapsed * 4 - dyn * 30;
+  g.env.alpha += (0.06 + caustic * 0.35 + glow * 0.08 - g.env.alpha) * ease;
+  // bevel edges twinkle as the water's light crosses them
+  const edgeTarget = Math.min(0.8, 0.28 + caustic * 1.8 + rippleFlare * 1.3 + glow * 0.18);
+  g.edge.alpha += (edgeTarget - g.edge.alpha) * Math.min(1, 9 * dtSec);
+  // every so often a streak of light glances across the whole word
+  const sweepPeriod = 7.5;
+  const ph = elapsed % sweepPeriod;
+  if (ph < 1.5) {
+    const p = ph / 1.5;
+    const eased = p * p * (3 - 2 * p);
+    g.sweep.x = -g.sweep.width + eased * (g.width + g.sweep.width * 2);
+    g.sweep.alpha = Math.sin(p * Math.PI) * 0.8;
+  } else {
+    g.sweep.alpha = 0;
+  }
+}
+captureAllGlass(); // once immediately so reduced-motion still gets glass
 
 flowerLayers.forEach((layer, depth) => {
   const b = config.flowers.blurByDepth[depth];
@@ -394,73 +459,21 @@ if (motionOn) {
         b.y -= sep.y * dtSec;
       }
     }
-    // liquid glass: refresh the refracted scene behind the letters
-    captureUnderGlass();
-    // jelly spring — the glass flexes and overshoots like gel (Liquid Glass)
+    // liquid glass: bob both plates on the water, then refresh the refracted
+    // scene behind each
     glassName.container.y = glassNameBaseY + Math.sin(elapsed * 0.7) * 3;
+    cityGlass.container.y = cityBaseY + Math.sin(elapsed * 0.7) * 3;
+    captureAllGlass();
+    // jelly spring — the name flexes and overshoots like gel (Liquid Glass);
+    // a click squashes it and the spring rests back at 1× (no hover zoom)
     {
-      // spring rests at 1× (no hover zoom); a click still squashes and the
-      // spring overshoots back — the gel-press stays, the zoom is gone
       glassJVel += (1 - glassName.container.scale.x) * 130 * dtSec;
       glassJVel *= Math.max(0, 1 - 7 * dtSec);
       const js = glassName.container.scale.x + glassJVel * dtSec;
       glassName.container.scale.set(js, js * (1 - glassJVel * 0.06)); // squash/stretch
     }
-    {
-      const ncx = glassName.container.x + glassName.width / 2;
-      const ncy = glassName.container.y + glassName.height / 2;
-      const dxn = pointer.active ? Math.max(-1, Math.min(1, (pointer.x - ncx) / 420)) : Math.sin(elapsed * 0.35) * 0.5;
-      const dyn = pointer.active ? Math.max(-1, Math.min(1, (pointer.y - ncy) / 320)) : Math.cos(elapsed * 0.28) * 0.4;
-      const ease = Math.min(1, 5 * dtSec);
-
-      // the water lights the glass: sample the pond's actual caustic field
-      // under the left / middle / right of the word (same math as the shader)
-      const sw = app.screen.width;
-      const sh = app.screen.height;
-      const cL = causticAt((ncx - glassName.width * 0.4) / sw, ncy / sh, elapsed, config);
-      const cM = causticAt(ncx / sw, ncy / sh, elapsed, config);
-      const cR = causticAt((ncx + glassName.width * 0.4) / sw, ncy / sh, elapsed, config);
-      const caustic = (cL + cM + cR) / 3;
-      const causticBias = cR - cL; // light leans toward the brighter water
-
-      // ripples passing beneath the name flare the glass
-      let rippleFlare = 0;
-      for (const r of ripples) {
-        const ringDist = Math.abs(Math.hypot(r.x - ncx, r.y - ncy) - rippleRadius(r, config));
-        if (ringDist < config.ripples.ring.thickness * 2.2) {
-          rippleFlare = Math.max(rippleFlare, rippleAlpha(r, config) * 0.5);
-        }
-      }
-
-      glassName.glint.x += ((dxn + causticBias * 1.6) * glassName.width * 0.075 - glassName.glint.x) * ease;
-      glassName.glint.y += (dyn * glassName.height * 0.11 - glassName.glint.y) * ease;
-      const dist = pointer.active ? Math.hypot(pointer.x - ncx, pointer.y - ncy) : 9999;
-      const glow = dist < 420 ? 1 - dist / 420 : 0;
-      const lightTarget = Math.min(0.85, 0.34 + glow * 0.22 + caustic * 1.1 + rippleFlare);
-      glassName.glint.alpha += (lightTarget - glassName.glint.alpha) * Math.min(1, 7 * dtSec);
-      glassName.container.rotation += (dxn * 0.012 - glassName.container.rotation) * ease;
-
-      // environment reflections slide across the glass (drift + cursor parallax)
-      glassName.env.tilePosition.x = -elapsed * 7 - dxn * 42;
-      glassName.env.tilePosition.y = -elapsed * 4 - dyn * 30;
-      glassName.env.alpha += (0.06 + caustic * 0.35 + glow * 0.08 - glassName.env.alpha) * ease;
-
-      // bevel edges twinkle as the water's light crosses them
-      const edgeTarget = Math.min(0.8, 0.28 + caustic * 1.8 + rippleFlare * 1.3 + glow * 0.18);
-      glassName.edge.alpha += (edgeTarget - glassName.edge.alpha) * Math.min(1, 9 * dtSec);
-
-      // every so often a streak of light glances across the whole word
-      const sweepPeriod = 7.5;
-      const ph = elapsed % sweepPeriod;
-      if (ph < 1.5) {
-        const p = ph / 1.5;
-        const eased = p * p * (3 - 2 * p);
-        glassName.sweep.x = -glassName.sweep.width + eased * (glassName.width + glassName.sweep.width * 2);
-        glassName.sweep.alpha = Math.sin(p * Math.PI) * 0.8;
-      } else {
-        glassName.sweep.alpha = 0;
-      }
-    }
+    updateGlassLight(glassName, dtSec);
+    updateGlassLight(cityGlass, dtSec, { rotate: false });
     for (const o of linkObjs) {
       positionLinkLabel(o);
       o.label.alpha += ((o.hovered ? 1 : 0) - o.label.alpha) * Math.min(1, 9 * dtSec);
