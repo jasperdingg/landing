@@ -457,9 +457,31 @@ const BENIGOI = {
   tailSpeckle: null,
 };
 
+// Karasu: the black koi — charcoal body with tone-on-tone sumi patches,
+// smoke-dark fins, a faint steel scale glint. Swims deep, reads as shadow.
+const KARASU = {
+  edge: '#14181a', baseDim: '#242c2e', baseLight: '#39454a',
+  patches: [
+    { dx: -24, t: 0.12, r: 68, fill: 'rgba(16,20,22,0.8)', rim: 'rgba(8,10,12,1)', mottle: 'rgba(12,15,17,0.55)' },
+    { dx: 42, t: 0.4, r: 58, fill: 'rgba(18,23,25,0.75)', rim: 'rgba(9,11,13,1)', mottle: 'rgba(13,16,18,0.5)' },
+    { dx: -34, t: 0.66, r: 50, fill: 'rgba(15,19,21,0.78)', rim: 'rgba(7,9,11,1)', mottle: 'rgba(11,14,16,0.5)' },
+  ],
+  speckleColor: null,
+  line: 'rgba(10,12,14,1)',
+  scale: 'rgba(120,140,145,1)',
+  dorsal: 'rgba(18,22,24,0.6)', dorsalFade: 'rgba(18,22,24,0.06)',
+  shade: 'rgba(0,0,0,0.4)',
+  outline: 'rgba(5,8,10,0.6)',
+  finBase: 'rgba(40,50,54,0.9)', finMid: 'rgba(60,74,78,0.45)', finTip: 'rgba(90,108,112,0.08)', finRay: 'rgba(15,20,22,0.5)',
+  tailBase: 'rgba(42,52,56,A)', tailMid: 'rgba(62,76,80,A)', tailTip: 'rgba(96,114,118,A)', tailRay: 'rgba(16,22,24,1)',
+  tailSpeckle: null,
+};
+
 save(drawBody(90, GOLD), 'goldfish-body.png');
 save(drawTail(91, GOLD), 'goldfish-tail.png');
 save(drawBody(140, SHUBUNKIN), 'shubunkin-body.png');
 save(drawTail(141, SHUBUNKIN), 'shubunkin-tail.png');
 save(drawBody(210, BENIGOI), 'benigoi-body.png');
 save(drawTail(211, BENIGOI), 'benigoi-tail.png');
+save(drawBody(310, KARASU), 'karasu-body.png');
+save(drawTail(311, KARASU), 'karasu-tail.png');

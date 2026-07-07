@@ -105,6 +105,28 @@ export const config = {
     tint: '#e9f3ec',
     shadowAlpha: 0.34,
   },
+  // The deep karasu: overrides merged over `fish`. It cruises far below the
+  // canopy — slower, darker, blurred — and never touches the surface: no
+  // ripples, no flora repulsion, no shadow.
+  deepFish: {
+    sizePx: 400,
+    speedMin: 45,
+    speedMax: 75,
+    accel: 60,
+    burstChance: 0.12,
+    burstFactor: 1.25,
+    cruiseMin: 12,
+    cruiseMax: 22,
+    cooldownMin: 6,
+    cooldownMax: 14,
+    wagBase: 2.2,
+    wagPerSpeed: 0.03,
+    margin: 220,
+    alpha: 0.9,
+    tint: '#dcece4',
+    shadowAlpha: 0,
+    blur: 3.5,
+  },
 };
 
 export default config;
