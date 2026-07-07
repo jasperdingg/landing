@@ -192,8 +192,9 @@ world.addChild(glassName.container);
 // treatment, left-aligned under the name
 const cityFontPx = Math.round(nameFontPx * 0.3);
 const cityGlass = createGlassName('San Ramon, California', cityFontPx);
-// align its text's left edge with the name's (both have a ~fontPx*0.5 inset)
-cityGlass.container.x = Math.round(38 + 0.5 * (nameFontPx - cityFontPx));
+// start the sub-line under the J's vertical stroke: the name's text inset
+// plus a small indent past the J's leading flourish
+cityGlass.container.x = Math.round(38 + 0.5 * (nameFontPx - cityFontPx) + nameFontPx * 0.3);
 const cityBaseY = Math.round(glassNameBaseY + nameFontPx * 1.54);
 cityGlass.container.y = cityBaseY;
 world.addChild(cityGlass.container);
