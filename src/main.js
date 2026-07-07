@@ -147,21 +147,28 @@ if (fishTextures) {
   }
 }
 
-// the deep one: a big karasu koi gliding far below the canopy — blurred and
+// the deep ones: karasu koi gliding far below the canopy — blurred and
 // dark, under every pad and even the drifting motes. Too deep to touch the
-// surface: it spawns no ripples and never pushes the flora around.
-let deepFish = null;
+// surface: they spawn no ripples and never push the flora around.
+const deepFishes = [];
 if (fishTextures?.karasu) {
   const deepCfg = { ...config, fish: { ...config.fish, ...config.deepFish } };
-  const state = createFishState();
-  state.timer = 6;
-  const sprites = createFish(fishTextures.karasu, deepCfg, 1);
-  sprites.container.filters = [new BlurFilter({ strength: config.deepFish.blur })];
-  world.addChildAt(sprites.container, world.getChildIndex(particles.container));
-  deepFish = { state, sprites, rand: mulberry32(133), cfg: deepCfg };
+  const defs = [
+    { seed: 133, delay: 6, sizeScale: 1 },
+    { seed: 167, delay: 15, sizeScale: 0.84 },
+    { seed: 201, delay: 26, sizeScale: 0.92 },
+  ];
+  for (const d of defs) {
+    const state = createFishState();
+    state.timer = d.delay;
+    const sprites = createFish(fishTextures.karasu, deepCfg, d.sizeScale);
+    sprites.container.filters = [new BlurFilter({ strength: config.deepFish.blur })];
+    world.addChildAt(sprites.container, world.getChildIndex(particles.container));
+    deepFishes.push({ state, sprites, rand: mulberry32(d.seed), cfg: deepCfg });
+  }
 }
 // dev observability: live fish states in the console (mutated in place)
-window.__pond = { fishes, deepFish };
+window.__pond = { fishes, deepFishes };
 
 // the liquid-glass plate floats on the water itself — inside `world`, so the
 // wobble and every cursor ripple bend the glass; the pond frosts through it
@@ -356,10 +363,24 @@ if (motionOn) {
         }
       }
     }
-    // the deep karasu only swims — no ripples, no flora pushes, no separation
-    if (deepFish) {
-      stepFish(deepFish.state, dtSec, elapsed, bounds, deepFish.cfg, deepFish.rand);
-      updateFish(deepFish.sprites, deepFish.state, deepFish.cfg);
+    // the deep karasu only swim — no ripples, no flora pushes
+    for (const d of deepFishes) {
+      stepFish(d.state, dtSec, elapsed, bounds, d.cfg, d.rand);
+      updateFish(d.sprites, d.state, d.cfg);
+    }
+    // deep fish keep loosely apart from one another (never from the koi
+    // above — they pass beneath them on a different plane)
+    for (let i = 0; i < deepFishes.length; i++) {
+      for (let j = i + 1; j < deepFishes.length; j++) {
+        const a = deepFishes[i].state;
+        const b = deepFishes[j].state;
+        if (a.phase !== 'swim' || b.phase !== 'swim') continue;
+        const sep = repulsionForce(a.x, a.y, b.x, b.y, config.fish.separationRadius, config.fish.separationStrength);
+        a.x += sep.x * dtSec;
+        a.y += sep.y * dtSec;
+        b.x -= sep.x * dtSec;
+        b.y -= sep.y * dtSec;
+      }
     }
     // fish avoid each other: soft mutual separation while both are swimming
     for (let i = 0; i < fishes.length; i++) {
