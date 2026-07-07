@@ -180,11 +180,8 @@ const glassNameBaseY = 26;
 glassName.container.x = 38;
 glassName.container.y = glassNameBaseY;
 glassName.container.pivot.set(0, 0);
-let glassHovered = false;
 let glassJVel = 0; // jelly spring velocity — Liquid Glass flexes like gel
 glassName.container.eventMode = 'static';
-glassName.container.on('pointerover', () => { glassHovered = true; glassJVel += 0.25; });
-glassName.container.on('pointerout', () => { glassHovered = false; glassJVel -= 0.15; });
 glassName.container.on('pointertap', () => {
   glassJVel -= 0.9; // squash, then the spring overshoots — gel press
   ripples.push(spawnRipple(glassName.container.x + glassName.width / 2, glassName.container.y + glassName.height / 2, config));
@@ -402,8 +399,9 @@ if (motionOn) {
     // jelly spring — the glass flexes and overshoots like gel (Liquid Glass)
     glassName.container.y = glassNameBaseY + Math.sin(elapsed * 0.7) * 3;
     {
-      const jTarget = glassHovered ? 1.035 : 1;
-      glassJVel += (jTarget - glassName.container.scale.x) * 130 * dtSec;
+      // spring rests at 1× (no hover zoom); a click still squashes and the
+      // spring overshoots back — the gel-press stays, the zoom is gone
+      glassJVel += (1 - glassName.container.scale.x) * 130 * dtSec;
       glassJVel *= Math.max(0, 1 - 7 * dtSec);
       const js = glassName.container.scale.x + glassJVel * dtSec;
       glassName.container.scale.set(js, js * (1 - glassJVel * 0.06)); // squash/stretch
