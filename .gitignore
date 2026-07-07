@@ -2,3 +2,11 @@ node_modules/
 dist/
 public/flowers/flowers.json
 .DS_Store
+
+# local debug artifacts moved in from the desktop workspace
+# (root-level screenshots + Claude Code session files — never the repo's own
+#  PNGs under public/, which live in subfolders)
+/*.png
+.agents/
+.playwright-mcp/
+skills-lock.json
