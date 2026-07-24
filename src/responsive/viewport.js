@@ -11,7 +11,7 @@ export function particleCountForViewport(w, h, cfg) {
 }
 
 export function padMeshDensityForViewport(w, h, cfg) {
-  if (w * h < cfg.flowers.referenceArea * 0.6) return { verticesX: 4, verticesY: 4 };
+  if (w * h < cfg.flowers.referenceArea * 0.6) return { verticesX: 4, verticesY: 4 }; // below 60% of reference area (small screens), drop to a 4x4 mesh
   return cfg.pads.mesh;
 }
 

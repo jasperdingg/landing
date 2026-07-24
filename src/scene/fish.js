@@ -61,7 +61,6 @@ export function createFish(textures, cfg, sizeScale = 1, renderer) {
   const finTex = getFinTexture(renderer);
   const finL = new Sprite(finTex);
   const finR = new Sprite(finTex);
-  finR.scale.x = -1; // mirror
   for (const fin of [finL, finR]) {
     fin.anchor.set(0.1, 0.08);
     fin.alpha = cfg.fish.finAlpha;

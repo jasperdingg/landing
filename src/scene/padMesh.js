@@ -146,7 +146,7 @@ export function updatePadMesh(pad, spec, field, cfg, dtSec) {
   const slopeCenter = field.slopeAt(spec.x, spec.y);
   computeBentPositions(
     pad.base, pad.out, spec.x, spec.y, scale, slopeCenter,
-    (wx, wy) => field.slopeAt(wx, wy), cfg.pads.bendPx,
+    field.slopeAt, cfg.pads.bendPx,
   );
   pad.buffer.data.set(pad.out);
   pad.buffer.update();

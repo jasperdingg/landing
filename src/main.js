@@ -9,7 +9,7 @@ import { createLightShafts } from './scene/lightShafts.js';
 import { createGlassName } from './scene/nameGlass.js';
 import { createAmbientDisplacement, stepAmbientDisplacement } from './scene/ambientDisplacement.js';
 import { mulberry32 } from './util/rng.js';
-import { createFlowerSpecs, createColonySpecs, stepFlowerSpec, resolveFlowerCollisions } from './scene/flowerSpec.js';
+import { createColonySpecs, stepFlowerSpec, resolveFlowerCollisions } from './scene/flowerSpec.js';
 import { loadFlowerTextures, renderFlowerField, updateFlowerSprites } from './scene/flowers.js';
 import { createReflections, updateReflections } from './scene/reflections.js';
 import { createShadows, updateShadows, createShadowTexture } from './scene/shadows.js';
@@ -515,7 +515,7 @@ if (motionOn) {
       const pm = flowerSprites[i].padMesh;
       if (!pm) continue;
       const spec = flowerSpecs[i];
-      if (spec.x < -250 || spec.x > app.screen.width + 250 || spec.y < -250 || spec.y > app.screen.height + 250) continue;
+      if (spec.x < -250 || spec.x > app.screen.width + 250 || spec.y < -250 || spec.y > app.screen.height + 250) continue; // 250px offscreen margin: pads beyond this can't visibly flex into view
       updatePadMesh(pm, spec, waterField, config, dtSec);
     }
     renderOcclusion();
