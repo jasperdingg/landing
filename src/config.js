@@ -100,12 +100,14 @@ export const config = {
   // Crest sparkle: bright dashes riding ripple rings on the light side.
   glints: { alpha: 0.5, gain: 0.55, color: 'rgb(225,255,240)' },
   // Load choreography: depth -> rays bloom -> colonies drift in -> name.
+  // Tuned fast: the dark cover clears by ~0.6s and the scene reads LIT at
+  // ~1s (beams full ~0.9s); pads land ~1.3s, name ~1.7s.
   entrance: {
-    duration: 2.6,
-    coverEnd: 0.45,   // fraction of duration when the black cover is gone
-    raysSpan: [0.04, 0.38], // light blooms early: fully lit ~1s into the load
-    padsSpan: [0.25, 0.85],
-    nameSpan: [0.62, 1.0],
+    duration: 1.7,
+    coverEnd: 0.35,   // fraction of duration when the black cover is gone
+    raysSpan: [0.02, 0.5],
+    padsSpan: [0.15, 0.75],
+    nameSpan: [0.55, 1.0],
   },
   // The light breathes on a minutes-long cycle so a long visit never sees
   // a static scene.
