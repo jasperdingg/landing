@@ -176,7 +176,7 @@ export function createColonySpecs(count, bounds, rng, cfg, layout = null) {
   return [...letters, ...ambient];
 }
 
-export function stepFlowerSpec(spec, dtSec, timeSec, cfg) {
+export function stepFlowerSpec(spec, dtSec, timeSec, cfg, field = null) {
   // Damped spring pulling the flower back toward its home position.
   const k = spec.homeStiffness || cfg.flowers.homeStiffness;
   const damp = Math.min(1, cfg.flowers.homeDamping * dtSec);
@@ -189,7 +189,9 @@ export function stepFlowerSpec(spec, dtSec, timeSec, cfg) {
   spec.y += spec.vy * dtSec;
 
   spec.rotation += spec.spin * dtSec;
-  spec.bobOffset = spec.bobAmp * Math.sin(2 * Math.PI * spec.bobFreq * timeSec + spec.bobPhase);
+  spec.bobOffset = field
+    ? field.heightAt(spec.x, spec.y)
+    : spec.bobAmp * Math.sin(2 * Math.PI * spec.bobFreq * timeSec + spec.bobPhase);
   return spec;
 }
 

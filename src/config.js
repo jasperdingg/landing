@@ -43,6 +43,13 @@ export const config = {
     corridorH: 0.2,       // corridor height (fraction of height)
     corridorKeep: 0.85,   // probability an anchor inside the corridor is rejected
   },
+  // Dynamic pads: mesh resolution, bend strength, and the tilt/skew read.
+  pads: {
+    mesh: { verticesX: 5, verticesY: 5 },
+    bendPx: 220,        // vertex displacement per unit slope difference
+    skewFactor: 1.1,    // center-slope -> mesh skew (fake 3D tilt)
+    maxSkew: 0.14,
+  },
   ripples: {
     ambientScale: 14,
     ambientSpeed: { x: 8, y: 5 },

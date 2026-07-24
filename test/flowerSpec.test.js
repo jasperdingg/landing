@@ -153,3 +153,12 @@ describe('createColonySpecs', () => {
     expect(Math.max(...scales) / Math.min(...scales)).toBeGreaterThan(1.6);
   });
 });
+
+describe('stepFlowerSpec with a water field', () => {
+  it('takes bobOffset from the field height instead of the sine', () => {
+    const spec = createFlowerSpecs(1, { width: 500, height: 500 }, mulberry32(3), config)[0];
+    const field = { heightAt: () => 4.25 };
+    stepFlowerSpec(spec, 0.016, 1.0, config, field);
+    expect(spec.bobOffset).toBe(4.25);
+  });
+});

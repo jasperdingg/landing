@@ -23,6 +23,8 @@ import { createParticles, updateParticles } from './scene/particles.js';
 import { flowerCountForViewport, particleCountForViewport, prefersReducedMotion } from './responsive/viewport.js';
 import { createFishState, stepFish } from './scene/fishSpec.js';
 import { loadFishTextures, createFish, updateFish } from './scene/fish.js';
+import { createWaterField } from './scene/waterField.js';
+import { createPadMesh, updatePadMesh } from './scene/padMesh.js';
 
 const app = new Application();
 await app.init({
@@ -51,6 +53,7 @@ const flowerLayers = [new Container(), new Container(), new Container()];
 for (const layer of flowerLayers) world.addChild(layer);
 
 const bounds = { width: app.screen.width, height: app.screen.height, margin: 120 };
+const waterField = createWaterField(config);
 const { textures, names } = await loadFlowerTextures(app, config);
 
 // Clickable link pads: engraved lily pads anchored in the lower-right,
@@ -102,7 +105,7 @@ if (linksReady) {
     flowerSpecs[i].rotation = (i - 1) * 0.12;
   }
 }
-const flowerSprites = renderFlowerField(flowerSpecs, textures, flowerLayers, config, names);
+const flowerSprites = renderFlowerField(flowerSpecs, textures, flowerLayers, config, names, (tex) => createPadMesh(tex, config));
 updateFlowerSprites(flowerSprites, flowerSpecs);
 
 const reflections = createReflections(app, flowerSprites, flowerSpecs, config);
@@ -365,6 +368,19 @@ if (motionOn) {
   app.ticker.add((ticker) => {
     const dtSec = ticker.deltaMS / 1000;
     pond.step(dtSec);
+    waterField.update(dtSec);
+    waterField.setRipples(ripples);
+    const bulges = [];
+    for (const f of fishes) {
+      if (f.state.phase !== 'swim') continue;
+      bulges.push({
+        x: f.state.x,
+        y: f.state.y,
+        amp: config.waterField.fishBulge.ampPx,
+        radius: config.waterField.fishBulge.radius,
+      });
+    }
+    waterField.setBulges(bulges);
     for (const p of particleSpecs) stepParticle(p, dtSec, elapsed, particleBounds);
     updateParticles(particles.sprites, particleSpecs);
     stepAmbientDisplacement(ambient, dtSec, config);
@@ -377,7 +393,7 @@ if (motionOn) {
         spec.vx += f.x * wCur * dtSec;
         spec.vy += f.y * wCur * dtSec;
       }
-      stepFlowerSpec(spec, dtSec, elapsed, config);
+      stepFlowerSpec(spec, dtSec, elapsed, config, waterField);
     }
     // Soft core: gradually ease any flower the cursor sits on out of the way
     // (smooth, frame-independent — not a hard snap) so it can't be passed over.
@@ -403,6 +419,10 @@ if (motionOn) {
     }
     resolveFlowerCollisions(flowerSpecs, config);
     updateFlowerSprites(flowerSprites, flowerSpecs);
+    for (let i = 0; i < flowerSprites.length; i++) {
+      const pm = flowerSprites[i].padMesh;
+      if (pm) updatePadMesh(pm, flowerSpecs[i], waterField, config);
+    }
     updateReflections(reflections.sprites, flowerSprites, flowerSpecs, config);
     updateShadows(shadows.sprites, flowerSpecs, config);
     for (const f of fishes) {

@@ -44,7 +44,7 @@ export async function loadFlowerTextures(app, cfg) {
   return { textures: ok, names: okNames };
 }
 
-export function renderFlowerField(specs, textures, layers, cfg, names = null) {
+export function renderFlowerField(specs, textures, layers, cfg, names = null, makePad = null) {
   const isPadName = (n) => n.startsWith('lilypad') || n.startsWith('rimpad');
   const padIdx = names ? names.map((n, i) => (isPadName(n) ? i : -1)).filter((i) => i >= 0) : null;
   const floraIdx = names ? names.map((n, i) => (!isPadName(n) ? i : -1)).filter((i) => i >= 0) : null;
@@ -56,12 +56,20 @@ export function renderFlowerField(specs, textures, layers, cfg, names = null) {
       texIndex = pool[spec.textureIndex % pool.length];
     }
     const tex = textures[texIndex];
-    const sp = new Sprite(tex);
-    sp.anchor.set(0.5);
+    let sp;
+    if (makePad && !spec.letter && spec.role === 'pad') {
+      const padObj = makePad(tex);
+      sp = padObj.container;
+      sp.padMesh = padObj; // updater finds mesh data here
+      padObj.mesh.tint = cfg.flowers.tintByDepth[spec.depth];
+    } else {
+      sp = new Sprite(tex);
+      sp.anchor.set(0.5);
+      sp.tint = cfg.flowers.tintByDepth[spec.depth];
+    }
     const targetPx = (spec.sizePx || cfg.flowers.sizePx) * spec.scale;
     sp.scale.set(targetPx / Math.max(tex.width, tex.height));
     sp.alpha = cfg.flowers.alphaByDepth[spec.depth];
-    sp.tint = cfg.flowers.tintByDepth[spec.depth];
     layers[spec.depth].addChild(sp);
     sprites.push(sp);
   }
