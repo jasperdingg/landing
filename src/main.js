@@ -9,7 +9,7 @@ import { createLightShafts } from './scene/lightShafts.js';
 import { createGlassName } from './scene/nameGlass.js';
 import { createAmbientDisplacement, stepAmbientDisplacement } from './scene/ambientDisplacement.js';
 import { mulberry32 } from './util/rng.js';
-import { createFlowerSpecs, stepFlowerSpec, resolveFlowerCollisions } from './scene/flowerSpec.js';
+import { createFlowerSpecs, createColonySpecs, stepFlowerSpec, resolveFlowerCollisions } from './scene/flowerSpec.js';
 import { loadFlowerTextures, renderFlowerField, updateFlowerSprites } from './scene/flowers.js';
 import { createReflections, updateReflections } from './scene/reflections.js';
 import { createShadows, updateShadows } from './scene/shadows.js';
@@ -51,7 +51,7 @@ const flowerLayers = [new Container(), new Container(), new Container()];
 for (const layer of flowerLayers) world.addChild(layer);
 
 const bounds = { width: app.screen.width, height: app.screen.height, margin: 120 };
-const { textures } = await loadFlowerTextures(app, config);
+const { textures, names } = await loadFlowerTextures(app, config);
 
 // Clickable link pads: engraved lily pads anchored in the lower-right,
 // living in the same physics as everything else.
@@ -87,26 +87,22 @@ if (linksReady) {
   };
 }
 
-// flora spreads uniformly — the transparent glass name refracts whatever
-// drifts beneath it, so no clearing is reserved under it
 const nameFontPx = Math.max(74, Math.min(156, app.screen.width * 0.08));
+// the name and its sub-line own the upper-left: nothing spawns beneath them
+const nameZone = { x: 0, y: 0, w: 38 + nameFontPx * 7.2, h: nameFontPx * 2.4 };
+if (linkLayout) linkLayout.avoid.push(nameZone);
+else linkLayout = { avoid: [nameZone] };
 
 const flowerCount = flowerCountForViewport(app.screen.width, app.screen.height, config);
-const flowerSpecs = createFlowerSpecs(flowerCount, bounds, mulberry32(7), config, linkLayout);
+const flowerSpecs = createColonySpecs(flowerCount, bounds, mulberry32(7), config, linkLayout);
 if (linksReady) {
   // link pads keep their engraved marks upright: no spin, a slight fixed tilt
   for (let i = 0; i < LINKS.length; i++) {
     flowerSpecs[i].spin = 0;
     flowerSpecs[i].rotation = (i - 1) * 0.12;
   }
-  // ambient flora must never roll a link texture: remap their random
-  // indices into the flora-only range (the link textures sit at the end)
-  const floraTextureCount = textures.length - LINKS.length;
-  for (let i = LINKS.length; i < flowerSpecs.length; i++) {
-    flowerSpecs[i].textureIndex %= floraTextureCount;
-  }
 }
-const flowerSprites = renderFlowerField(flowerSpecs, textures, flowerLayers, config);
+const flowerSprites = renderFlowerField(flowerSpecs, textures, flowerLayers, config, names);
 updateFlowerSprites(flowerSprites, flowerSpecs);
 
 const reflections = createReflections(app, flowerSprites, flowerSpecs, config);

@@ -44,10 +44,18 @@ export async function loadFlowerTextures(app, cfg) {
   return { textures: ok, names: okNames };
 }
 
-export function renderFlowerField(specs, textures, layers, cfg) {
+export function renderFlowerField(specs, textures, layers, cfg, names = null) {
+  const isPadName = (n) => n.startsWith('lilypad') || n.startsWith('rimpad');
+  const padIdx = names ? names.map((n, i) => (isPadName(n) ? i : -1)).filter((i) => i >= 0) : null;
+  const floraIdx = names ? names.map((n, i) => (!isPadName(n) ? i : -1)).filter((i) => i >= 0) : null;
   const sprites = [];
   for (const spec of specs) {
-    const tex = textures[spec.textureIndex % textures.length];
+    let texIndex = spec.textureIndex % textures.length;
+    if (!spec.letter && names && padIdx.length && floraIdx.length) {
+      const pool = spec.role === 'flora' ? floraIdx : padIdx;
+      texIndex = pool[spec.textureIndex % pool.length];
+    }
+    const tex = textures[texIndex];
     const sp = new Sprite(tex);
     sp.anchor.set(0.5);
     const targetPx = (spec.sizePx || cfg.flowers.sizePx) * spec.scale;
