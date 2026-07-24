@@ -61,11 +61,11 @@ function getDropletTexture() {
 // vertices ride the shared field. The wrapper Container keeps the same
 // outward contract as a Sprite (x/y/rotation/scale + .texture stashed for
 // the reflection pass).
-export function createPadMesh(texture, cfg, rng) {
+export function createPadMesh(texture, cfg, rng, density = cfg.pads.mesh) {
   const mesh = new MeshPlane({
     texture,
-    verticesX: cfg.pads.mesh.verticesX,
-    verticesY: cfg.pads.mesh.verticesY,
+    verticesX: density.verticesX,
+    verticesY: density.verticesY,
   });
   mesh.pivot.set(texture.width / 2, texture.height / 2);
   const container = new Container();

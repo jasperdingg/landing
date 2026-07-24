@@ -21,7 +21,7 @@ import { createCursorDisplacement, drawCursorDisplacement } from './input/cursor
 import { createSurfaceGlints } from './scene/surfaceGlints.js';
 import { createParticleSpecs, stepParticle } from './scene/particleSpec.js';
 import { createParticles, updateParticles } from './scene/particles.js';
-import { flowerCountForViewport, particleCountForViewport, prefersReducedMotion } from './responsive/viewport.js';
+import { flowerCountForViewport, particleCountForViewport, prefersReducedMotion, padMeshDensityForViewport } from './responsive/viewport.js';
 import { createFishState, stepFish } from './scene/fishSpec.js';
 import { createFeedState, stepFeed, feedVisual } from './scene/feedSpec.js';
 import { loadFishTextures, createFish, updateFish } from './scene/fish.js';
@@ -110,7 +110,8 @@ if (linksReady) {
   }
 }
 const padRng = mulberry32(41);
-const flowerSprites = renderFlowerField(flowerSpecs, textures, flowerLayers, config, names, (tex) => createPadMesh(tex, config, padRng));
+const meshDensity = padMeshDensityForViewport(app.screen.width, app.screen.height, config);
+const flowerSprites = renderFlowerField(flowerSpecs, textures, flowerLayers, config, names, (tex) => createPadMesh(tex, config, padRng, meshDensity));
 updateFlowerSprites(flowerSprites, flowerSpecs);
 
 const reflections = createReflections(app, flowerSprites, flowerSpecs, config);
@@ -213,7 +214,7 @@ if (fishTextures) {
   }
 }
 // dev observability: live fish states in the console (mutated in place)
-window.__pond = { fishes, deepFishes, flowerSprites };
+window.__pond = { fishes, deepFishes, flowerSprites, frameMs: 0 };
 
 // the liquid-glass plate floats on the water itself — inside `world`, so the
 // wobble and every cursor ripple bend the glass; the pond frosts through it
@@ -422,6 +423,7 @@ attachPointer(app.canvas, {
 
 if (motionOn) {
   app.ticker.add((ticker) => {
+    const frameStart = performance.now();
     const dtSec = ticker.deltaMS / 1000;
     if (!entranceDone) {
       const ph = entrancePhases(elapsed, config);
@@ -511,7 +513,10 @@ if (motionOn) {
     updateFlowerSprites(flowerSprites, flowerSpecs);
     for (let i = 0; i < flowerSprites.length; i++) {
       const pm = flowerSprites[i].padMesh;
-      if (pm) updatePadMesh(pm, flowerSpecs[i], waterField, config, dtSec);
+      if (!pm) continue;
+      const spec = flowerSpecs[i];
+      if (spec.x < -250 || spec.x > app.screen.width + 250 || spec.y < -250 || spec.y > app.screen.height + 250) continue;
+      updatePadMesh(pm, spec, waterField, config, dtSec);
     }
     renderOcclusion();
     updateReflections(reflections.sprites, flowerSprites, flowerSpecs, config);
@@ -602,6 +607,7 @@ if (motionOn) {
     const dl = driftLight(elapsed, config);
     pond.setLight(dl.caustic, dl.ray);
     if (entranceDone) shaftsSprite.alpha = config.shafts.alpha * dl.shaft;
+    window.__pond.frameMs = performance.now() - frameStart;
   });
 }
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { flowerCountForViewport, particleCountForViewport, prefersReducedMotion } from '../src/responsive/viewport.js';
+import { flowerCountForViewport, particleCountForViewport, prefersReducedMotion, padMeshDensityForViewport } from '../src/responsive/viewport.js';
 import { config } from '../src/config.js';
 
 describe('flowerCountForViewport', () => {
@@ -38,5 +38,12 @@ describe('prefersReducedMotion', () => {
   });
   it('is false when matchMedia is unavailable', () => {
     expect(prefersReducedMotion(undefined)).toBe(false);
+  });
+});
+
+describe('padMeshDensityForViewport', () => {
+  it('full mesh on desktop, reduced on small screens', () => {
+    expect(padMeshDensityForViewport(1920, 1080, config)).toEqual(config.pads.mesh);
+    expect(padMeshDensityForViewport(390, 844, config)).toEqual({ verticesX: 4, verticesY: 4 });
   });
 });

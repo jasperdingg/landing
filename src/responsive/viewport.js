@@ -10,6 +10,11 @@ export function particleCountForViewport(w, h, cfg) {
   return Math.max(cfg.particles.minCount, count);
 }
 
+export function padMeshDensityForViewport(w, h, cfg) {
+  if (w * h < cfg.flowers.referenceArea * 0.6) return { verticesX: 4, verticesY: 4 };
+  return cfg.pads.mesh;
+}
+
 export function prefersReducedMotion(matchMediaFn) {
   try {
     return !!matchMediaFn && matchMediaFn('(prefers-reduced-motion: reduce)').matches;
