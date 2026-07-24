@@ -103,7 +103,7 @@ export const config = {
   entrance: {
     duration: 2.6,
     coverEnd: 0.45,   // fraction of duration when the black cover is gone
-    raysSpan: [0.1, 0.55],
+    raysSpan: [0.04, 0.38], // light blooms early: fully lit ~1s into the load
     padsSpan: [0.25, 0.85],
     nameSpan: [0.62, 1.0],
   },
