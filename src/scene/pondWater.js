@@ -117,5 +117,10 @@ export function createPondWater(app, cfg) {
     setOcclusion(source) {
       mesh.shader.resources.uOcclusion = source;
     },
+    setLight(causticMul, rayMul) {
+      const u = shader.resources.pondUniforms.uniforms;
+      u.uCausticIntensity = cfg.pond.causticIntensity * causticMul;
+      u.uRayIntensity = cfg.pond.rayIntensity * rayMul;
+    },
   };
 }

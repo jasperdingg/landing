@@ -28,6 +28,7 @@ import { loadFishTextures, createFish, updateFish } from './scene/fish.js';
 import { createWaterField } from './scene/waterField.js';
 import { createPadMesh, updatePadMesh } from './scene/padMesh.js';
 import { entrancePhases, padReveal } from './scene/entranceSpec.js';
+import { driftLight } from './scene/lightDrift.js';
 
 const app = new Application();
 await app.init({
@@ -405,6 +406,9 @@ let ripples = [];
 let pointer = { x: -9999, y: -9999, active: false };
 let lastRippleAt = 0;
 
+const gustRand = mulberry32(97);
+let gustTimer = 12;
+
 attachPointer(app.canvas, {
   onMove: (p) => {
     pointer = { x: p.x, y: p.y, active: true };
@@ -437,6 +441,18 @@ if (motionOn) {
     }
     pond.step(dtSec);
     waterField.update(dtSec);
+    // wind: occasional gust fronts sweep the pond
+    gustTimer -= dtSec;
+    if (gustTimer <= 0) {
+      const fromLeft = gustRand() < 0.5;
+      waterField.spawnGust({
+        originX: fromLeft ? -100 : app.screen.width + 100,
+        originY: app.screen.height * (0.2 + gustRand() * 0.6),
+        dirX: fromLeft ? 1 : -1,
+        dirY: (gustRand() - 0.5) * 0.5,
+      });
+      gustTimer = config.gusts.intervalMin + gustRand() * (config.gusts.intervalMax - config.gusts.intervalMin);
+    }
     waterField.setRipples(ripples);
     const bulges = [];
     for (const f of fishes) {
@@ -460,6 +476,12 @@ if (motionOn) {
         const wCur = spec.letter ? config.links.cursorResist : 1;
         spec.vx += f.x * wCur * dtSec;
         spec.vy += f.y * wCur * dtSec;
+      }
+      if (waterField.gusts.length) {
+        const flow = waterField.flowAt(spec.x, spec.y);
+        const wG = spec.letter ? config.links.cursorResist : 1;
+        spec.vx += flow.x * wG * dtSec;
+        spec.vy += flow.y * wG * dtSec;
       }
       stepFlowerSpec(spec, dtSec, elapsed, config, waterField);
     }
@@ -577,6 +599,9 @@ if (motionOn) {
     ripples = stepRipples(ripples, dtSec, config);
     drawCursorDisplacement(cursorDisp, ripples, config);
     glints.draw(ripples, waterField.gusts, elapsed, config);
+    const dl = driftLight(elapsed, config);
+    pond.setLight(dl.caustic, dl.ray);
+    if (entranceDone) shaftsSprite.alpha = config.shafts.alpha * dl.shaft;
   });
 }
 

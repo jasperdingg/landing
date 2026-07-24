@@ -107,6 +107,9 @@ export const config = {
     padsSpan: [0.25, 0.85],
     nameSpan: [0.62, 1.0],
   },
+  // The light breathes on a minutes-long cycle so a long visit never sees
+  // a static scene.
+  lightDrift: { depth: 0.3, periodSec: 140 },
   // Smooth soft flee field (quadratic falloff) for the gentle lean at range,
   // plus a soft "core" that gradually ejects any flower the cursor sits on
   // (coreRate = how fast it eases out, per second) so it can't be passed over.
