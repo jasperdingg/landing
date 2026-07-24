@@ -1,7 +1,7 @@
 import '@fontsource/cormorant-garamond/600.css';
 import '@fontsource/cormorant-garamond/700.css';
 import '@fontsource/pacifico/400.css';
-import { Application, Assets, Container, BlurFilter, Matrix, Rectangle, RenderTexture, Sprite, Text } from 'pixi.js';
+import { Application, Assets, Container, BlurFilter, Graphics, Matrix, Rectangle, RenderTexture, Sprite, Text } from 'pixi.js';
 import { config } from './config.js';
 import { createPondWater } from './scene/pondWater.js';
 import { createVignette } from './scene/vignette.js';
@@ -27,6 +27,7 @@ import { createFeedState, stepFeed, feedVisual } from './scene/feedSpec.js';
 import { loadFishTextures, createFish, updateFish } from './scene/fish.js';
 import { createWaterField } from './scene/waterField.js';
 import { createPadMesh, updatePadMesh } from './scene/padMesh.js';
+import { entrancePhases, padReveal } from './scene/entranceSpec.js';
 
 const app = new Application();
 await app.init({
@@ -332,11 +333,21 @@ const ambient = createAmbientDisplacement(app, config);
 const cursorDisp = createCursorDisplacement(app, config);
 world.filters = [ambient.filter, cursorDisp.filter];
 
+const motionOn = !prefersReducedMotion(window.matchMedia?.bind(window)) && !config.motion.forceReducedMotion;
+
 // undisplaced grade above the water world: emerald vignette + light shafts
 const overlay = new Container();
 app.stage.addChild(overlay);
 overlay.addChild(createVignette(app, config));
-overlay.addChild(createLightShafts(app, config));
+const shaftsSprite = createLightShafts(app, config);
+overlay.addChild(shaftsSprite);
+
+// entrance choreography: a black cover fades from full to none while the
+// name plates stay hidden until their beat — see scene/entranceSpec.js
+const entranceCover = new Graphics().rect(0, 0, app.screen.width, app.screen.height).fill(config.pond.bgColor);
+entranceCover.alpha = motionOn ? 1 : 0;
+overlay.addChild(entranceCover);
+if (motionOn) { glassName.container.alpha = 0; cityGlass.container.alpha = 0; }
 
 // link pad interactivity: hover glow + label, click opens the link
 const LINK_BASE_TINT = config.flowers.tintByDepth[2];
@@ -388,12 +399,11 @@ if (linksReady) {
 }
 
 let elapsed = 0;
+let entranceDone = !motionOn;
 
 let ripples = [];
 let pointer = { x: -9999, y: -9999, active: false };
 let lastRippleAt = 0;
-
-const motionOn = !prefersReducedMotion(window.matchMedia?.bind(window)) && !config.motion.forceReducedMotion;
 
 attachPointer(app.canvas, {
   onMove: (p) => {
@@ -409,6 +419,22 @@ attachPointer(app.canvas, {
 if (motionOn) {
   app.ticker.add((ticker) => {
     const dtSec = ticker.deltaMS / 1000;
+    if (!entranceDone) {
+      const ph = entrancePhases(elapsed, config);
+      entranceCover.alpha = ph.cover;
+      shaftsSprite.alpha = config.shafts.alpha * ph.rays;
+      glassName.container.alpha = ph.name;
+      cityGlass.container.alpha = ph.name;
+      const totalPads = flowerSprites.length;
+      for (let i = 0; i < flowerSprites.length; i++) {
+        const rv = padReveal(elapsed, i, totalPads, config);
+        flowerSprites[i].alpha = config.flowers.alphaByDepth[flowerSpecs[i].depth] * rv;
+      }
+      if (ph.done) {
+        entranceDone = true;
+        entranceCover.visible = false;
+      }
+    }
     pond.step(dtSec);
     waterField.update(dtSec);
     waterField.setRipples(ripples);
