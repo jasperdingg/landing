@@ -103,10 +103,15 @@ export function createPadMesh(texture, cfg, rng) {
   for (let i = 0; i < startCount; i++) droplets.push(spawnDroplet(rng, localR, cfg));
   const dropletSprites = [];
 
-  return {
+  const pad = {
     container, mesh, buffer, base, out, meniscus, glint,
     dropletLayer, droplets, dropletSprites, localR, rng,
   };
+  // eager sync so the reduced-motion path (no ticker) still shows the
+  // initial beads on first paint — zero slope/dt means pure sprite sync,
+  // no physics motion, no wash-over spawn, no roll-off.
+  updatePadDroplets(pad, { x: 0, y: 0 }, 0, cfg);
+  return pad;
 }
 
 export function updatePadDroplets(pad, slopeCenter, dtSec, cfg) {
