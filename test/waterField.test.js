@@ -39,3 +39,29 @@ describe('waterField ambient', () => {
     }
   });
 });
+
+describe('waterField ripples', () => {
+  // zero out ambient so ripple contribution is isolated
+  const flatCfg = {
+    ...config,
+    waterField: { ...config.waterField, ambient: [] },
+  };
+
+  it('peaks near the ring crest and is culled to zero far from it', () => {
+    const f = createWaterField(flatCfg);
+    const r = { x: 500, y: 400, age: 0.5, life: config.ripples.ring.life };
+    f.setRipples([r]);
+    const crest = 0.5 * config.ripples.ring.speed; // rippleRadius
+    const atCrest = Math.abs(f.heightAt(500 + crest, 400));
+    const farAway = Math.abs(f.heightAt(500 + crest + config.ripples.ring.thickness * 5, 400));
+    expect(atCrest).toBeGreaterThan(0.5);
+    expect(farAway).toBe(0);
+  });
+
+  it('a dead ripple (age >= life) contributes nothing', () => {
+    const f = createWaterField(flatCfg);
+    f.setRipples([{ x: 500, y: 400, age: config.ripples.ring.life, life: config.ripples.ring.life }]);
+    const crest = config.ripples.ring.life * config.ripples.ring.speed;
+    expect(f.heightAt(500 + crest, 400)).toBe(0);
+  });
+});
