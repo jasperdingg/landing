@@ -18,6 +18,7 @@ import { causticAt } from './scene/causticSample.js';
 import { attachPointer } from './input/pointer.js';
 import { repulsionForce } from './input/repulsion.js';
 import { createCursorDisplacement, drawCursorDisplacement } from './input/cursorDisplacement.js';
+import { createSurfaceGlints } from './scene/surfaceGlints.js';
 import { createParticleSpecs, stepParticle } from './scene/particleSpec.js';
 import { createParticles, updateParticles } from './scene/particles.js';
 import { flowerCountForViewport, particleCountForViewport, prefersReducedMotion } from './responsive/viewport.js';
@@ -115,6 +116,9 @@ world.addChildAt(reflections.container, world.getChildIndex(flowerLayers[0]));
 
 const shadows = createShadows(flowerSpecs, config);
 world.addChildAt(shadows.container, world.getChildIndex(flowerLayers[0]));
+
+const glints = createSurfaceGlints(app, config);
+world.addChild(glints.sprite);
 
 // caustic occlusion: pad silhouettes rendered small + soft, sampled by the
 // pond shader so the light dapple dies under the colonies
@@ -546,6 +550,7 @@ if (motionOn) {
     }
     ripples = stepRipples(ripples, dtSec, config);
     drawCursorDisplacement(cursorDisp, ripples, config);
+    glints.draw(ripples, waterField.gusts, elapsed, config);
   });
 }
 

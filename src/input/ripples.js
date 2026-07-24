@@ -1,5 +1,6 @@
+let seedCounter = 1;
 export function spawnRipple(x, y, cfg) {
-  return { x, y, age: 0, life: cfg.ripples.ring.life };
+  return { x, y, age: 0, life: cfg.ripples.ring.life, seed: seedCounter++ };
 }
 
 export function stepRipples(ripples, dtSec, cfg) {

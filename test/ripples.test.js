@@ -28,3 +28,15 @@ describe('ripples', () => {
     expect(list.length).toBeLessThanOrEqual(config.ripples.maxRipples);
   });
 });
+
+describe('ripple seeds', () => {
+  it('every spawned ripple carries a distinct stable seed', () => {
+    const a = spawnRipple(1, 2, config);
+    const b = spawnRipple(3, 4, config);
+    expect(typeof a.seed).toBe('number');
+    expect(a.seed).not.toBe(b.seed);
+    // stepping preserves the seed
+    const stepped = stepRipples([a], 0.1, config)[0];
+    expect(stepped.seed).toBe(a.seed);
+  });
+});

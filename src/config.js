@@ -97,6 +97,8 @@ export const config = {
     life: 7,         // seconds before the gust expires
     leanForce: 210,  // horizontal push on pads at the front (px/s^2)
   },
+  // Crest sparkle: bright dashes riding ripple rings on the light side.
+  glints: { alpha: 0.5, gain: 0.55, color: 'rgb(225,255,240)' },
   // Smooth soft flee field (quadratic falloff) for the gentle lean at range,
   // plus a soft "core" that gradually ejects any flower the cursor sits on
   // (coreRate = how fast it eases out, per second) so it can't be passed over.
