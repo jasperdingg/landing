@@ -88,6 +88,91 @@ export function createFlowerSpecs(count, bounds, rng, cfg, layout = null) {
   return [...letters, ...ambient];
 }
 
+// Colony spawner: pads cluster around shared anchors like real waterlily
+// colonies; blooms/ferns ride along as satellites. Same contract as
+// createFlowerSpecs (letters first, then ambient with pinned homes) plus
+// `role` ('pad' | 'flora') and `colony` (anchor index) on each ambient spec.
+export function createColonySpecs(count, bounds, rng, cfg, layout = null) {
+  const letters = layout && layout.points ? createFlowerSpecs(0, bounds, rng, cfg, layout) : [];
+
+  const avoidBoxes = boxesOf(layout);
+  const corridor = {
+    x: 0,
+    y: bounds.height * cfg.colonies.corridorY,
+    w: bounds.width,
+    h: bounds.height * cfg.colonies.corridorH,
+  };
+  const anchorCount = Math.max(3, Math.round(count / cfg.colonies.padsPerColony));
+  const anchors = [];
+  while (anchors.length < anchorCount) {
+    const x = bounds.width * (0.06 + rng() * 0.88);
+    const y = bounds.height * (0.06 + rng() * 0.88);
+    if (inAnyBox(x, y, avoidBoxes)) continue;
+    if (inBox(x, y, corridor) && rng() < cfg.colonies.corridorKeep) continue;
+    anchors.push({ x, y });
+  }
+
+  // gaussian-ish offset from two uniform rolls
+  const gauss = () => (rng() + rng() - 1) * cfg.colonies.spread * 1.6;
+
+  const ambient = [];
+  const layers = cfg.flowers.depthLayers;
+  for (let i = 0; i < count; i++) {
+    const colony = i % anchorCount;
+    const a = anchors[colony];
+    const depth = i % layers;
+    const isFlora = rng() < cfg.colonies.floraShare;
+    const young = !isFlora && rng() < cfg.colonies.youngShare;
+    const range = isFlora
+      ? [0.55, 0.85]
+      : young ? cfg.colonies.youngScale : cfg.colonies.matureScale;
+    const scale = cfg.flowers.scaleByDepth[depth] * lerp(range[0], range[1], rng());
+    let x = a.x + gauss();
+    let y = a.y + gauss();
+    for (let tries = 0; tries < 24 && (inAnyBox(x, y, avoidBoxes) || (inBox(x, y, corridor) && rng() < cfg.colonies.corridorKeep)); tries++) {
+      x = a.x + gauss();
+      y = a.y + gauss();
+    }
+    x = clamp(x, 40, bounds.width - 40);
+    y = clamp(y, 40, bounds.height - 40);
+    const s = baseSpec(rng, cfg, depth, x, y, scale);
+    s.role = isFlora ? 'flora' : 'pad';
+    s.colony = colony;
+    ambient.push(s);
+  }
+
+  // Relax into non-overlapping rest positions and pin homes — same recipe
+  // as createFlowerSpecs so the tether spring works identically.
+  for (let r = 0; r < 12; r++) {
+    resolveFlowerCollisions(ambient, cfg);
+    for (const s of ambient) {
+      s.x = clamp(s.x, s.radius, bounds.width - s.radius);
+      s.y = clamp(s.y, s.radius, bounds.height - s.radius);
+      for (const box of avoidBoxes) {
+        if (inBox(s.x, s.y, box)) {
+          const cx = box.x + box.w / 2;
+          s.x = s.x < cx ? box.x - s.radius : box.x + box.w + s.radius;
+          s.x = clamp(s.x, s.radius, bounds.width - s.radius);
+          break;
+        }
+      }
+      // Also handle corridor during relaxation
+      if (inBox(s.x, s.y, corridor)) {
+        const cy = corridor.y + corridor.h / 2;
+        s.y = s.y < cy ? corridor.y - s.radius : corridor.y + corridor.h + s.radius;
+        s.y = clamp(s.y, s.radius, bounds.height - s.radius);
+      }
+      s.vx = 0;
+      s.vy = 0;
+    }
+  }
+  for (const s of ambient) {
+    s.homeX = s.x;
+    s.homeY = s.y;
+  }
+  return [...letters, ...ambient];
+}
+
 export function stepFlowerSpec(spec, dtSec, timeSec, cfg) {
   // Damped spring pulling the flower back toward its home position.
   const k = spec.homeStiffness || cfg.flowers.homeStiffness;

@@ -29,6 +29,20 @@ export const config = {
     spin: { min: -0.06, max: 0.06 },
     sizePx: 175,
   },
+  // Pads grow in colonies from shared rhizomes: clustered anchors, mature
+  // pads with young ones beside them, blooms as satellites. The koi
+  // corridor is a band of open water kept mostly pad-free.
+  colonies: {
+    padsPerColony: 7,
+    spread: 150,          // gaussian offset of members around the anchor (px)
+    floraShare: 0.28,     // fraction of ambient specs that are blooms/ferns
+    matureScale: [0.9, 1.18],
+    youngScale: [0.45, 0.7],
+    youngShare: 0.35,     // fraction of pads that are young
+    corridorY: 0.56,      // koi corridor top (fraction of height)
+    corridorH: 0.2,       // corridor height (fraction of height)
+    corridorKeep: 0.85,   // probability an anchor inside the corridor is rejected
+  },
   ripples: {
     ambientScale: 14,
     ambientSpeed: { x: 8, y: 5 },

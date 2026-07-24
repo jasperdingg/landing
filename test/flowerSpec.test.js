@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createFlowerSpecs, stepFlowerSpec, resolveFlowerCollisions } from '../src/scene/flowerSpec.js';
+import { createFlowerSpecs, createColonySpecs, stepFlowerSpec, resolveFlowerCollisions } from '../src/scene/flowerSpec.js';
 import { mulberry32 } from '../src/util/rng.js';
 import { config } from '../src/config.js';
 
@@ -99,5 +99,57 @@ describe('resolveFlowerCollisions', () => {
     resolveFlowerCollisions([a, b], cfg);
     expect(a).toMatchObject({ x: 0, y: 0, vx: 1, vy: 2 });
     expect(b).toMatchObject({ x: 200, y: 0, vx: 3, vy: 4 });
+  });
+});
+
+describe('createColonySpecs', () => {
+  const bounds = { width: 1400, height: 900 };
+  const corridorBox = (cfg, b) => ({
+    x: 0,
+    y: b.height * cfg.colonies.corridorY,
+    w: b.width,
+    h: b.height * cfg.colonies.corridorH,
+  });
+
+  it('assigns roles with a pad majority and tags every ambient spec with a colony', () => {
+    const specs = createColonySpecs(40, bounds, mulberry32(5), config, null);
+    const pads = specs.filter((s) => s.role === 'pad');
+    const flora = specs.filter((s) => s.role === 'flora');
+    expect(pads.length + flora.length).toBe(40);
+    expect(pads.length).toBeGreaterThan(flora.length);
+    for (const s of specs) expect(Number.isInteger(s.colony)).toBe(true);
+  });
+
+  it('keeps homes out of avoid boxes and mostly out of the koi corridor', () => {
+    const avoid = { x: 30, y: 20, w: 500, h: 260 }; // name zone
+    const layout = { avoid: [avoid] };
+    const specs = createColonySpecs(40, bounds, mulberry32(9), config, layout);
+    const inBox = (s, b) => s.homeX > b.x && s.homeX < b.x + b.w && s.homeY > b.y && s.homeY < b.y + b.h;
+    expect(specs.filter((s) => inBox(s, avoid)).length).toBe(0);
+    const corridor = corridorBox(config, bounds);
+    const inCorridor = specs.filter((s) => inBox(s, corridor)).length;
+    expect(inCorridor / specs.length).toBeLessThan(0.15);
+  });
+
+  it('clusters members: most specs sit within colony spread of a colony anchor', () => {
+    const specs = createColonySpecs(40, bounds, mulberry32(13), config, null);
+    const byColony = new Map();
+    for (const s of specs) {
+      if (!byColony.has(s.colony)) byColony.set(s.colony, []);
+      byColony.get(s.colony).push(s);
+    }
+    expect(byColony.size).toBeGreaterThan(2);
+    for (const members of byColony.values()) {
+      const cx = members.reduce((a, s) => a + s.homeX, 0) / members.length;
+      const cy = members.reduce((a, s) => a + s.homeY, 0) / members.length;
+      const near = members.filter((s) => Math.hypot(s.homeX - cx, s.homeY - cy) < config.colonies.spread * 2.5);
+      expect(near.length / members.length).toBeGreaterThan(0.7);
+    }
+  });
+
+  it('mixes mature and young pad scales', () => {
+    const specs = createColonySpecs(40, bounds, mulberry32(21), config, null);
+    const scales = specs.filter((s) => s.role === 'pad').map((s) => s.scale);
+    expect(Math.max(...scales) / Math.min(...scales)).toBeGreaterThan(1.6);
   });
 });
