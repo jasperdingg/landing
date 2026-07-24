@@ -66,8 +66,10 @@ void main() {
   col += uCausticColor * caustic * uCausticIntensity * (0.35 + 0.65 * (1.0 - depth)) * (1.0 - occ);
 
   // God-rays: soft angled interference bands fading away from the top.
-  float ray = max(sin((uv.x * 6.0 + uv.y * 2.2) + uTime * 0.15), 0.0)
-            * max(sin((uv.x * 11.0 - uv.y * 3.1) - uTime * 0.11), 0.0);
+  // The beams hold still in place — only their brightness breathes
+  // (driftLight scales uRayIntensity); no time term, so no sliding.
+  float ray = max(sin(uv.x * 6.0 + uv.y * 2.2), 0.0)
+            * max(sin(uv.x * 11.0 - uv.y * 3.1), 0.0);
   ray = pow(ray, 3.0) * (1.0 - uv.y) * (1.0 - uv.y);
   col += uRayColor * ray * uRayIntensity;
   col *= 1.0 - occ * 0.10;
