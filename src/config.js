@@ -192,6 +192,22 @@ export const config = {
     shadowAlpha: 0,
     blur: 3.5,
   },
+  // Surface feeding: every so often a koi drifts to open water, rises,
+  // gulps at the surface (rings of ripples), and sinks back down.
+  feed: {
+    intervalMin: 20,
+    intervalMax: 45,
+    approachSpeed: 60,
+    arriveDist: 46,
+    riseSec: 1.1,
+    gulpSec: 1.2,
+    sinkSec: 1.4,
+    rings: 4,
+    ringGapSec: 0.28,
+    bulgeBoost: 2.2,   // fish bulge amp multiplier while gulping
+    scaleBoost: 0.1,   // sprite scale-up at full rise
+    approachTimeout: 9,
+  },
 };
 
 export default config;

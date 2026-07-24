@@ -22,6 +22,7 @@ import { createParticleSpecs, stepParticle } from './scene/particleSpec.js';
 import { createParticles, updateParticles } from './scene/particles.js';
 import { flowerCountForViewport, particleCountForViewport, prefersReducedMotion } from './responsive/viewport.js';
 import { createFishState, stepFish } from './scene/fishSpec.js';
+import { createFeedState, stepFeed, feedVisual } from './scene/feedSpec.js';
 import { loadFishTextures, createFish, updateFish } from './scene/fish.js';
 import { createWaterField } from './scene/waterField.js';
 import { createPadMesh, updatePadMesh } from './scene/padMesh.js';
@@ -130,6 +131,8 @@ if (fishTextures) {
     const sprites = createFish(fishTextures[d.variant], config, d.sizeScale, app.renderer);
     world.addChildAt(sprites.container, world.getChildIndex(reflections.container));
     const rand = mulberry32(d.seed);
+    const feed = createFeedState();
+    feed.timer = 14 + defs.indexOf(d) * 9;
     // easter egg: poking a fish startles it — it darts off with a splash
     sprites.container.eventMode = 'static';
     sprites.container.cursor = 'pointer';
@@ -143,7 +146,7 @@ if (fishTextures) {
         ripples.push(spawnRipple(state.x + (rand() - 0.5) * 60, state.y + (rand() - 0.5) * 60, config));
       }
     });
-    fishes.push({ state, sprites, rand, lastRippleAt: 0 });
+    fishes.push({ state, sprites, rand, lastRippleAt: 0, feed });
   }
 }
 
@@ -377,7 +380,7 @@ if (motionOn) {
       bulges.push({
         x: f.state.x,
         y: f.state.y,
-        amp: config.waterField.fishBulge.ampPx,
+        amp: config.waterField.fishBulge.ampPx * (f.feed && (f.feed.phase === 'gulp') ? config.feed.bulgeBoost : 1),
         radius: config.waterField.fishBulge.radius,
       });
     }
@@ -427,8 +430,14 @@ if (motionOn) {
     updateReflections(reflections.sprites, flowerSprites, flowerSpecs, config);
     updateShadows(shadows.sprites, flowerSpecs, config);
     for (const f of fishes) {
+      const feedOut = stepFeed(f.feed, f.state, bounds, dtSec, config, f.rand);
+      for (const r of feedOut.ripples) ripples.push(spawnRipple(r.x, r.y, config));
       stepFish(f.state, dtSec, elapsed, bounds, config, f.rand);
       updateFish(f.sprites, f.state, config);
+      const vis = feedVisual(f.feed);
+      const boost = 1 + vis.scaleBoost * config.feed.scaleBoost;
+      f.sprites.container.scale.set(boost);
+      f.sprites.container.alpha = config.fish.alpha * (1 + vis.alphaBoost * 0.05);
       if (f.state.phase === 'swim') {
         if (elapsed * 1000 - f.lastRippleAt >= config.fish.rippleIntervalMs
             && f.state.x > 0 && f.state.x < bounds.width
