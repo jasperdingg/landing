@@ -116,6 +116,7 @@ export const config = {
     rayColor: '#bfffe9',
     rayIntensity: 0.16,
     grain: 0.02,
+    occlusionStrength: 0.75,
   },
   reflection: { alpha: 0.34, tint: '#9fd8c6', scaleY: 0.55, offsetFactor: 1.5, blur: 2.5 },
   shadow: { alpha: 0.5, scaleFactor: 0.9, offsetY: 12 },

@@ -1,7 +1,7 @@
 import '@fontsource/cormorant-garamond/600.css';
 import '@fontsource/cormorant-garamond/700.css';
 import '@fontsource/pacifico/400.css';
-import { Application, Assets, Container, BlurFilter, Matrix, Rectangle, RenderTexture, Text } from 'pixi.js';
+import { Application, Assets, Container, BlurFilter, Matrix, Rectangle, RenderTexture, Sprite, Text } from 'pixi.js';
 import { config } from './config.js';
 import { createPondWater } from './scene/pondWater.js';
 import { createVignette } from './scene/vignette.js';
@@ -12,7 +12,7 @@ import { mulberry32 } from './util/rng.js';
 import { createFlowerSpecs, createColonySpecs, stepFlowerSpec, resolveFlowerCollisions } from './scene/flowerSpec.js';
 import { loadFlowerTextures, renderFlowerField, updateFlowerSprites } from './scene/flowers.js';
 import { createReflections, updateReflections } from './scene/reflections.js';
-import { createShadows, updateShadows } from './scene/shadows.js';
+import { createShadows, updateShadows, createShadowTexture } from './scene/shadows.js';
 import { spawnRipple, stepRipples, rippleRadius, rippleAlpha } from './input/ripples.js';
 import { causticAt } from './scene/causticSample.js';
 import { attachPointer } from './input/pointer.js';
@@ -115,6 +115,40 @@ world.addChildAt(reflections.container, world.getChildIndex(flowerLayers[0]));
 
 const shadows = createShadows(flowerSpecs, config);
 world.addChildAt(shadows.container, world.getChildIndex(flowerLayers[0]));
+
+// caustic occlusion: pad silhouettes rendered small + soft, sampled by the
+// pond shader so the light dapple dies under the colonies
+const OCC_SCALE = 4;
+const occRT = RenderTexture.create({
+  width: Math.ceil(app.screen.width / OCC_SCALE),
+  height: Math.ceil(app.screen.height / OCC_SCALE),
+});
+const occContainer = new Container();
+const occMatrix = new Matrix(1 / OCC_SCALE, 0, 0, 1 / OCC_SCALE, 0, 0);
+const occSprites = [];
+{
+  const tex = createShadowTexture('255,255,255'); // soft radial blob, white
+  for (const spec of flowerSpecs) {
+    const sp = new Sprite(tex);
+    sp.anchor.set(0.5);
+    sp.tint = 0xffffff;
+    sp.alpha = spec.letter || spec.role === 'flora' ? 0.35 : 0.8;
+    occContainer.addChild(sp);
+    occSprites.push(sp);
+  }
+}
+function renderOcclusion() {
+  for (let i = 0; i < occSprites.length; i++) {
+    const spec = flowerSpecs[i];
+    const sp = occSprites[i];
+    sp.x = spec.x;
+    sp.y = spec.y;
+    sp.width = sp.height = spec.radius * 2.6;
+  }
+  app.renderer.render({ container: occContainer, target: occRT, transform: occMatrix, clear: true });
+}
+renderOcclusion(); // static scene (reduced motion) gets correct pools too
+pond.setOcclusion(occRT.source);
 
 const fishTextures = await loadFishTextures();
 const fishes = [];
@@ -427,6 +461,7 @@ if (motionOn) {
       const pm = flowerSprites[i].padMesh;
       if (pm) updatePadMesh(pm, flowerSpecs[i], waterField, config, dtSec);
     }
+    renderOcclusion();
     updateReflections(reflections.sprites, flowerSprites, flowerSpecs, config);
     updateShadows(shadows.sprites, flowerSpecs, config);
     for (const f of fishes) {

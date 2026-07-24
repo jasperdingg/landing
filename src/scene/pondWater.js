@@ -1,4 +1,4 @@
-import { Mesh, Geometry, Shader } from 'pixi.js';
+import { Mesh, Geometry, Shader, Texture } from 'pixi.js';
 import { hexToRgb01 } from '../util/color.js';
 
 const VERT = `
@@ -32,6 +32,8 @@ uniform float uCausticSpeed;
 uniform vec3 uRayColor;
 uniform float uRayIntensity;
 uniform float uGrain;
+uniform sampler2D uOcclusion;
+uniform float uOccStrength;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
 float noise(vec2 p) {
@@ -60,13 +62,15 @@ void main() {
   float n1 = fbm(uv * uCausticScale + vec2(t, -t * 0.7));
   float n2 = fbm(uv * uCausticScale * 1.3 - vec2(t * 0.8, t));
   float caustic = pow(1.0 - abs(n1 - n2), 6.0);
-  col += uCausticColor * caustic * uCausticIntensity * (0.35 + 0.65 * (1.0 - depth));
+  float occ = texture2D(uOcclusion, vUV).r * uOccStrength;
+  col += uCausticColor * caustic * uCausticIntensity * (0.35 + 0.65 * (1.0 - depth)) * (1.0 - occ);
 
   // God-rays: soft angled interference bands fading away from the top.
   float ray = max(sin((uv.x * 6.0 + uv.y * 2.2) + uTime * 0.15), 0.0)
             * max(sin((uv.x * 11.0 - uv.y * 3.1) - uTime * 0.11), 0.0);
   ray = pow(ray, 3.0) * (1.0 - uv.y) * (1.0 - uv.y);
   col += uRayColor * ray * uRayIntensity;
+  col *= 1.0 - occ * 0.10;
 
   // Grain to prevent banding in the dark gradient.
   col += (hash(uv * 1013.0) - 0.5) * uGrain;
@@ -99,7 +103,9 @@ export function createPondWater(app, cfg) {
         uRayColor: { value: hexToRgb01(cfg.pond.rayColor), type: 'vec3<f32>' },
         uRayIntensity: { value: cfg.pond.rayIntensity, type: 'f32' },
         uGrain: { value: cfg.pond.grain, type: 'f32' },
+        uOccStrength: { value: cfg.pond.occlusionStrength, type: 'f32' },
       },
+      uOcclusion: Texture.WHITE.source,
     },
   });
   const mesh = new Mesh({ geometry, shader });
@@ -107,6 +113,9 @@ export function createPondWater(app, cfg) {
     mesh,
     step(dtSec) {
       shader.resources.pondUniforms.uniforms.uTime += dtSec;
+    },
+    setOcclusion(source) {
+      mesh.shader.resources.uOcclusion = source;
     },
   };
 }

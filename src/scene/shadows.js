@@ -1,14 +1,14 @@
 import { Container, Sprite, Texture } from 'pixi.js';
 
-export function createShadowTexture() {
+export function createShadowTexture(rgb = '0,0,0') {
   const size = 128;
   const c = document.createElement('canvas');
   c.width = c.height = size;
   const ctx = c.getContext('2d');
   const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  g.addColorStop(0, 'rgba(0,0,0,1)');
-  g.addColorStop(0.6, 'rgba(0,0,0,0.55)');
-  g.addColorStop(1, 'rgba(0,0,0,0)');
+  g.addColorStop(0, `rgba(${rgb},1)`);
+  g.addColorStop(0.6, `rgba(${rgb},0.55)`);
+  g.addColorStop(1, `rgba(${rgb},0)`);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, size, size);
   return Texture.from(c);
