@@ -127,9 +127,11 @@ export function createColonySpecs(count, bounds, rng, cfg, layout = null) {
       ? [0.55, 0.85]
       : young ? cfg.colonies.youngScale : cfg.colonies.matureScale;
     const scale = cfg.flowers.scaleByDepth[depth] * lerp(range[0], range[1], rng());
+    // Per-spec corridor tolerance: ~15% are corridor-tolerant (corridorOk=true)
+    const corridorOk = rng() >= cfg.colonies.corridorKeep;
     let x = a.x + gauss();
     let y = a.y + gauss();
-    for (let tries = 0; tries < 24 && (inAnyBox(x, y, avoidBoxes) || (inBox(x, y, corridor) && rng() < cfg.colonies.corridorKeep)); tries++) {
+    for (let tries = 0; tries < 24 && (inAnyBox(x, y, avoidBoxes) || (inBox(x, y, corridor) && !corridorOk)); tries++) {
       x = a.x + gauss();
       y = a.y + gauss();
     }
@@ -138,6 +140,7 @@ export function createColonySpecs(count, bounds, rng, cfg, layout = null) {
     const s = baseSpec(rng, cfg, depth, x, y, scale);
     s.role = isFlora ? 'flora' : 'pad';
     s.colony = colony;
+    s.corridorOk = corridorOk;
     ambient.push(s);
   }
 
@@ -156,8 +159,8 @@ export function createColonySpecs(count, bounds, rng, cfg, layout = null) {
           break;
         }
       }
-      // Also handle corridor during relaxation
-      if (inBox(s.x, s.y, corridor)) {
+      // Evict from corridor only if spec is corridor-intolerant
+      if (!s.corridorOk && inBox(s.x, s.y, corridor)) {
         const cy = corridor.y + corridor.h / 2;
         s.y = s.y < cy ? corridor.y - s.radius : corridor.y + corridor.h + s.radius;
         s.y = clamp(s.y, s.radius, bounds.height - s.radius);
