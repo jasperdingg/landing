@@ -49,6 +49,9 @@ export const config = {
     bendPx: 220,        // vertex displacement per unit slope difference
     skewFactor: 1.1,    // center-slope -> mesh skew (fake 3D tilt)
     maxSkew: 0.14,
+    meniscusAlpha: 0.4,
+    glintGain: 14,      // slope-facing-light -> glint alpha
+    glintMax: 0.5,
   },
   ripples: {
     ambientScale: 14,
