@@ -53,6 +53,18 @@ export const config = {
     glintGain: 14,      // slope-facing-light -> glint alpha
     glintMax: 0.5,
   },
+  // Lotus-effect droplets: water beads that jiggle on the pads, slide
+  // downhill when a pad tilts, merge, and roll off the rim.
+  droplets: {
+    maxPerPad: 3,
+    rMin: 2.2,
+    rMax: 4.5,
+    maxR: 7,
+    slideAccel: 2600, // slope -> acceleration (px/s^2 per unit slope)
+    friction: 3.2,    // per-second velocity damping
+    edgeFactor: 0.92, // roll-off boundary as a fraction of pad radius
+    washChance: 0.5,  // chance a wash-over event spawns a bead
+  },
   ripples: {
     ambientScale: 14,
     ambientSpeed: { x: 8, y: 5 },

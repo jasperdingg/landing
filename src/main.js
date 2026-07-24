@@ -105,7 +105,8 @@ if (linksReady) {
     flowerSpecs[i].rotation = (i - 1) * 0.12;
   }
 }
-const flowerSprites = renderFlowerField(flowerSpecs, textures, flowerLayers, config, names, (tex) => createPadMesh(tex, config));
+const padRng = mulberry32(41);
+const flowerSprites = renderFlowerField(flowerSpecs, textures, flowerLayers, config, names, (tex) => createPadMesh(tex, config, padRng));
 updateFlowerSprites(flowerSprites, flowerSpecs);
 
 const reflections = createReflections(app, flowerSprites, flowerSpecs, config);
@@ -169,7 +170,7 @@ if (fishTextures) {
   }
 }
 // dev observability: live fish states in the console (mutated in place)
-window.__pond = { fishes, deepFishes };
+window.__pond = { fishes, deepFishes, flowerSprites };
 
 // the liquid-glass plate floats on the water itself — inside `world`, so the
 // wobble and every cursor ripple bend the glass; the pond frosts through it
@@ -421,7 +422,7 @@ if (motionOn) {
     updateFlowerSprites(flowerSprites, flowerSpecs);
     for (let i = 0; i < flowerSprites.length; i++) {
       const pm = flowerSprites[i].padMesh;
-      if (pm) updatePadMesh(pm, flowerSpecs[i], waterField, config);
+      if (pm) updatePadMesh(pm, flowerSpecs[i], waterField, config, dtSec);
     }
     updateReflections(reflections.sprites, flowerSprites, flowerSpecs, config);
     updateShadows(shadows.sprites, flowerSpecs, config);

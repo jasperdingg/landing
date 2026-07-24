@@ -1,5 +1,6 @@
 import { Container, MeshPlane, Sprite, Texture } from 'pixi.js';
 import { computeBentPositions } from './padBend.js';
+import { spawnDroplet, stepDroplets } from './dropletSpec.js';
 
 // Canvas textures for pad layers (meniscus ring and specular glint)
 let meniscusTex = null;
@@ -37,11 +38,30 @@ function getGlintTexture() {
   return glintTex;
 }
 
+let dropTex = null;
+function getDropletTexture() {
+  if (dropTex) return dropTex;
+  const size = 32;
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(size * 0.38, size * 0.38, 1, size / 2, size / 2, size / 2);
+  g.addColorStop(0, 'rgba(255,255,255,0.95)');
+  g.addColorStop(0.3, 'rgba(220,245,235,0.5)');
+  g.addColorStop(1, 'rgba(200,235,225,0.08)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(size / 2, size / 2, size / 2 - 1, 0, Math.PI * 2);
+  ctx.fill();
+  dropTex = Texture.from(c);
+  return dropTex;
+}
+
 // A lily pad that genuinely flexes over the water: a MeshPlane whose
 // vertices ride the shared field. The wrapper Container keeps the same
 // outward contract as a Sprite (x/y/rotation/scale + .texture stashed for
 // the reflection pass).
-export function createPadMesh(texture, cfg) {
+export function createPadMesh(texture, cfg, rng) {
   const mesh = new MeshPlane({
     texture,
     verticesX: cfg.pads.mesh.verticesX,
@@ -73,10 +93,50 @@ export function createPadMesh(texture, cfg) {
   const buffer = mesh.geometry.getBuffer('aPosition');
   const base = Float32Array.from(buffer.data);
   const out = new Float32Array(base.length);
-  return { container, mesh, buffer, base, out, meniscus, glint, droplets: null };
+
+  const dropletLayer = new Container();
+  container.addChild(dropletLayer);
+  const droplets = [];
+  const startCount = Math.floor(rng() * (cfg.droplets.maxPerPad + 1));
+  // pad-local radius in TEXTURE px (the layer lives inside the scaled container)
+  const localR = Math.min(texture.width, texture.height) / 2;
+  for (let i = 0; i < startCount; i++) droplets.push(spawnDroplet(rng, localR, cfg));
+  const dropletSprites = [];
+
+  return {
+    container, mesh, buffer, base, out, meniscus, glint,
+    dropletLayer, droplets, dropletSprites, localR, rng,
+  };
 }
 
-export function updatePadMesh(pad, spec, field, cfg) {
+export function updatePadDroplets(pad, slopeCenter, dtSec, cfg) {
+  stepDroplets(pad.droplets, slopeCenter, pad.localR, dtSec, cfg);
+  // sync sprite pool to droplet list
+  while (pad.dropletSprites.length < pad.droplets.length) {
+    const sp = new Sprite(getDropletTexture());
+    sp.anchor.set(0.5);
+    pad.dropletLayer.addChild(sp);
+    pad.dropletSprites.push(sp);
+  }
+  while (pad.dropletSprites.length > pad.droplets.length) {
+    pad.dropletSprites.pop().destroy();
+  }
+  for (let i = 0; i < pad.droplets.length; i++) {
+    const d = pad.droplets[i];
+    const sp = pad.dropletSprites[i];
+    sp.x = d.x;
+    sp.y = d.y;
+    sp.width = sp.height = d.r * 2;
+  }
+  // wash-over: a strong local disturbance beads new water on the pad
+  if (Math.abs(slopeCenter.x) + Math.abs(slopeCenter.y) > 0.045
+      && pad.droplets.length < cfg.droplets.maxPerPad
+      && pad.rng() < cfg.droplets.washChance * dtSec * 10) {
+    pad.droplets.push(spawnDroplet(pad.rng, pad.localR, cfg));
+  }
+}
+
+export function updatePadMesh(pad, spec, field, cfg, dtSec) {
   const scale = pad.container.scale.x;
   const slopeCenter = field.slopeAt(spec.x, spec.y);
   computeBentPositions(
@@ -96,4 +156,6 @@ export function updatePadMesh(pad, spec, field, cfg) {
   pad.glint.alpha += (Math.min(cfg.pads.glintMax, target) - pad.glint.alpha) * 0.25;
   pad.glint.x = -slopeCenter.x * 900 * 0.05;
   pad.glint.y = -slopeCenter.y * 900 * 0.05;
+
+  updatePadDroplets(pad, slopeCenter, dtSec, cfg);
 }
