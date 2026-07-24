@@ -115,7 +115,9 @@ export const config = {
   // (coreRate = how fast it eases out, per second) so it can't be passed over.
   repulsion: { radius: 150, strength: 1600, coreRadius: 58, coreRate: 13, springBack: 2.5 },
   vignette: { alpha: 0.32, innerRadius: 0.52, outerRadius: 1.08 },
-  shafts: { alpha: 0.14, angle: -0.32 },
+  // The static sky beams (overlay, outside the water warp — they never move).
+  // Alpha raised from 0.14 when the wobbling in-water rays were retired.
+  shafts: { alpha: 0.2, angle: -0.32 },
   links: { sizePx: 205, radius: 80, cursorResist: 0.12 },
   motion: { forceReducedMotion: false },
   pond: {
@@ -127,7 +129,10 @@ export const config = {
     causticScale: 3.4,
     causticSpeed: 0.35,
     rayColor: '#bfffe9',
-    rayIntensity: 0.16,
+    // In-water rays live inside the displaced water layer, so they wobble
+    // with every ripple no matter what. 0 = off; the static sky beams are
+    // the overlay light shafts, which never move.
+    rayIntensity: 0,
     grain: 0.02,
     occlusionStrength: 0.75,
   },
