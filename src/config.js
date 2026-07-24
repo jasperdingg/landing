@@ -48,6 +48,18 @@ export const config = {
     ],
     rippleAmpPx: 5,     // crest height of a fresh cursor/fish ripple
     slopeEpsilon: 4,    // central-difference step for slopeAt (px)
+    fishBulge: { ampPx: 6, radius: 130 },
+  },
+  // Occasional wind gusts: a wave-packet front sweeps the pond and the
+  // pads lean together as it passes.
+  gusts: {
+    intervalMin: 20,
+    intervalMax: 60,
+    speed: 320,      // front travel px/s
+    width: 240,      // gaussian half-width of the front band (px)
+    ampPx: 5,        // surface lift at the front
+    life: 7,         // seconds before the gust expires
+    leanForce: 210,  // horizontal push on pads at the front (px/s^2)
   },
   // Smooth soft flee field (quadratic falloff) for the gentle lean at range,
   // plus a soft "core" that gradually ejects any flower the cursor sits on

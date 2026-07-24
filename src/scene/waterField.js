@@ -20,11 +20,15 @@ export function createWaterField(cfg) {
     cfg,
     update(dtSec) {
       field.time += dtSec;
-      // gusts age here (Task 3); ripples/bulges are re-set each frame
+      for (const g of field.gusts) g.age += dtSec;
+      field.gusts = field.gusts.filter((g) => g.age < cfg.gusts.life);
     },
     setRipples(ripples) { field.ripples = ripples; },
     setBulges(bulges) { field.bulges = bulges; },
-    spawnGust() {}, // Task 3
+    spawnGust({ originX, originY, dirX, dirY }) {
+      const len = Math.hypot(dirX, dirY) || 1;
+      field.gusts.push({ originX, originY, dirX: dirX / len, dirY: dirY / len, age: 0 });
+    },
     heightAt(x, y) {
       let h = 0;
       for (const w of ambient) {
@@ -44,6 +48,18 @@ export function createWaterField(cfg) {
         // damped oscillation across the band: crest with a trailing trough
         h += ampPx * a * Math.exp(-n * n) * Math.cos(n * 2.2);
       }
+      for (const b of field.bulges) {
+        const dn = Math.hypot(x - b.x, y - b.y) / b.radius;
+        if (dn > 3) continue;
+        h += b.amp * Math.exp(-dn * dn);
+      }
+      for (const g of field.gusts) {
+        const along = (x - g.originX) * g.dirX + (y - g.originY) * g.dirY;
+        const q = (along - cfg.gusts.speed * g.age) / cfg.gusts.width;
+        if (q > 3 || q < -3) continue;
+        const fade = Math.sin(Math.min(1, g.age / cfg.gusts.life) * Math.PI); // ramp in and out
+        h += cfg.gusts.ampPx * fade * Math.exp(-q * q) * Math.cos(q * 2);
+      }
       return h;
     },
     slopeAt(x, y) {
@@ -53,7 +69,20 @@ export function createWaterField(cfg) {
         y: (field.heightAt(x, y + e) - field.heightAt(x, y - e)) / (2 * e),
       };
     },
-    flowAt() { return { x: 0, y: 0 }; }, // gust push, Task 3
+    flowAt(x, y) {
+      let fx = 0;
+      let fy = 0;
+      for (const g of field.gusts) {
+        const along = (x - g.originX) * g.dirX + (y - g.originY) * g.dirY;
+        const q = (along - cfg.gusts.speed * g.age) / cfg.gusts.width;
+        if (q > 3 || q < -3) continue;
+        const fade = Math.sin(Math.min(1, g.age / cfg.gusts.life) * Math.PI);
+        const push = cfg.gusts.leanForce * fade * Math.exp(-q * q);
+        fx += g.dirX * push;
+        fy += g.dirY * push;
+      }
+      return { x: fx, y: fy };
+    },
   };
   return field;
 }

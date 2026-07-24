@@ -65,3 +65,30 @@ describe('waterField ripples', () => {
     expect(f.heightAt(500 + crest, 400)).toBe(0);
   });
 });
+
+describe('waterField bulges and gusts', () => {
+  const flatCfg = { ...config, waterField: { ...config.waterField, ambient: [] } };
+
+  it('a fish bulge lifts the surface at its center and fades with distance', () => {
+    const f = createWaterField(flatCfg);
+    f.setBulges([{ x: 300, y: 300, amp: 6, radius: 120 }]);
+    expect(f.heightAt(300, 300)).toBeCloseTo(6, 5);
+    expect(f.heightAt(300 + 120, 300)).toBeCloseTo(6 * Math.exp(-1), 5);
+    expect(f.heightAt(300 + 600, 300)).toBeLessThan(0.01);
+  });
+
+  it('a gust front travels, pushes flow in its direction, and expires', () => {
+    const f = createWaterField(flatCfg);
+    f.spawnGust({ originX: 0, originY: 400, dirX: 1, dirY: 0 });
+    expect(f.gusts).toHaveLength(1);
+    f.update(1); // front is now at x = gusts.speed * 1
+    const frontX = config.gusts.speed * 1;
+    const onFront = f.flowAt(frontX, 400);
+    const offFront = f.flowAt(frontX + config.gusts.width * 5, 400);
+    expect(onFront.x).toBeGreaterThan(0);
+    expect(Math.abs(onFront.x)).toBeGreaterThan(Math.abs(offFront.x));
+    expect(Math.abs(f.heightAt(frontX, 400))).toBeGreaterThan(0.2);
+    f.update(config.gusts.life); // age past life
+    expect(f.gusts).toHaveLength(0);
+  });
+});
