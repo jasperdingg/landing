@@ -164,6 +164,11 @@ export const config = {
     alpha: 0.95,
     tint: '#e9f3ec',
     shadowAlpha: 0.34,
+    finAlpha: 0.55,
+    finScale: 0.5,
+    finAmp: 0.3,
+    finBase: 0.5,
+    finSpread: 0.5,
   },
   // The deep karasu: overrides merged over `fish`. It cruises far below the
   // canopy — slower, darker, blurred — and never touches the surface: no

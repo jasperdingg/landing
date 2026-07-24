@@ -127,7 +127,7 @@ if (fishTextures) {
     if (!fishTextures[d.variant]) continue;
     const state = createFishState();
     state.timer = d.delay;
-    const sprites = createFish(fishTextures[d.variant], config, d.sizeScale);
+    const sprites = createFish(fishTextures[d.variant], config, d.sizeScale, app.renderer);
     world.addChildAt(sprites.container, world.getChildIndex(reflections.container));
     const rand = mulberry32(d.seed);
     // easter egg: poking a fish startles it — it darts off with a splash
@@ -163,7 +163,7 @@ if (fishTextures) {
     if (!fishTextures[d.variant]) continue;
     const state = createFishState();
     state.timer = d.delay;
-    const sprites = createFish(fishTextures[d.variant], deepCfg, d.sizeScale);
+    const sprites = createFish(fishTextures[d.variant], deepCfg, d.sizeScale, app.renderer);
     sprites.container.filters = [new BlurFilter({ strength: config.deepFish.blur })];
     world.addChildAt(sprites.container, world.getChildIndex(particles.container));
     deepFishes.push({ state, sprites, rand: mulberry32(d.seed), cfg: deepCfg });
