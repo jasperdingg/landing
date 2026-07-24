@@ -37,6 +37,18 @@ export const config = {
     spawnIntervalMs: 45,
     maxRipples: 60,
   },
+  // One shared water surface: every floating object samples this field.
+  // Ambient octaves are gentle directional swells; ripples/bulges/gusts
+  // are injected by the systems that own them.
+  waterField: {
+    ambient: [
+      { amp: 1.7, wavelength: 460, dirX: 1, dirY: 0.35, speed: 26 },
+      { amp: 1.0, wavelength: 240, dirX: -0.6, dirY: 1, speed: 20 },
+      { amp: 0.6, wavelength: 130, dirX: 0.2, dirY: -1, speed: 34 },
+    ],
+    rippleAmpPx: 5,     // crest height of a fresh cursor/fish ripple
+    slopeEpsilon: 4,    // central-difference step for slopeAt (px)
+  },
   // Smooth soft flee field (quadratic falloff) for the gentle lean at range,
   // plus a soft "core" that gradually ejects any flower the cursor sits on
   // (coreRate = how fast it eases out, per second) so it can't be passed over.
